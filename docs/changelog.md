@@ -1,5 +1,7 @@
 # 更新日志
 
+- Require patched PDF parsing and tracing dependencies (`pypdf>=6.21.4`, `opentelemetry-api>=1.45.2`). Existing environments require a separate dependency update and verification.
+
 - Keep Agent console titles readable on narrow screens and restore the compact title size in the floating Agent panel.
 - Add optional source-backed PNG daily/weekly digests alongside Feishu text, with explicit unknowns, CJK font checks and independent image delivery claims.
 - Let the daily backup complete while the Go supervisor is running: skip its runtime lock file instead of aborting the archive when that locked file cannot be read. The backup keeps its manifest and is not left as a partial package.

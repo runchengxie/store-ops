@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,30 @@ from fastapi.testclient import TestClient
 
 _ORIGIN = "https://test.example.com"
 _HDR = {"Origin": _ORIGIN}
+
+
+def test_pdf_upload_preserves_the_page_limit_with_the_real_reader(client):
+    from pypdf import PdfWriter
+
+    c, brain, _bf, _bc = client
+    writer = PdfWriter()
+    for _ in range(31):
+        writer.add_blank_page(width=72, height=72)
+    document = io.BytesIO()
+    writer.write(document)
+    response = c.post(
+        "/api/brain/upload",
+        files={"file": ("pages.pdf", document.getvalue(), "application/pdf")},
+        data={"category": "docs", "title": "Page limit", "import_after_save": "false"},
+        headers=_HDR,
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    markdown = (brain / result["saved_path"]).read_text(encoding="utf-8")
+    assert markdown.count("## Page ") == 30
+    assert "## Page 30\n" in markdown
+    assert "## Page 31\n" not in markdown
+    assert result["warnings"]
 
 
 @pytest.fixture
