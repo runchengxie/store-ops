@@ -12,6 +12,8 @@ eMAG 计划准备页不注册任务。通用 Agent 调度器是另一执行路�
 
 ## 项目检查
 
+路径分流、普通／完整矩阵、发版门禁与 `CI result` 汇总检查见 [CI 规则](ci.md)。纯文档改动不安装应用依赖，每周、手动和发版前仍保留完整检查。
+
 独立上游 UI 回归已包含在 `npm run test:reliability` 中。真实 App 浏览器检查需先在 `src/client` 启动 `npm run dev:harness`，再从另一个终端运行 `npm run test:e2e:upstream`。浏览器脚本默认访问 `http://127.0.0.1:5199/`，可用 `IVYEA_HARNESS_URL` 指定独立验证端口。若 PATH 中没有 `google-chrome`，用 `CHROME_BIN` 指向已安装的 Chromium 兼容浏览器。检查使用临时浏览器资料、合成 API 和模拟终端 socket，不连接真实 shell，也不产生业务证据。覆盖 1440px 和 390px 视口。
 
 在 `src/client`：

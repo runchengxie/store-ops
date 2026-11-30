@@ -1,5 +1,7 @@
 # 更新日志
 
+- Select CI checks by changed paths, use two backend environments for ordinary changes, retain full weekly/manual/release validation and report a fail-closed `CI result`. Use English check titles and keep technical setup details under docs.
+
 - Selectively review upstream through `e577721`: suppress verbose HTTP client URL logs, isolate tests from the live Agent and display explicit model failures while retaining prior streamed evidence. Preserve the eMAG-only workbench and execution boundaries. See the [review decisions](upstream-review-20261201.md) ([中文](zh-CN/upstream-review-20261201.md)); source sync does not deploy an existing runtime.
 
 - Render knowledge Markdown previews without changing stored frontmatter, return authenticated visitors from login, preserve invalid terminal timestamp text and share the existing scoped xterm runtime. Add real-App desktop/mobile regressions for login, preview safety and terminal input, fitting and reconnection.

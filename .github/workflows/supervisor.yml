@@ -1,13 +1,12 @@
 name: Supervisor
 on:
-  push:
-    paths: ['src/supervisor/**', 'src/server/app/supervisor_bridge.py', 'src/server/app/services/supervisor_bridge.py', 'src/server/app/services/automation_control.py', 'src/server/tests/test_supervisor_bridge.py', '.github/workflows/supervisor.yml']
-  pull_request:
-    paths: ['src/supervisor/**', 'src/server/app/supervisor_bridge.py', 'src/server/app/services/supervisor_bridge.py', 'src/server/app/services/automation_control.py', 'src/server/tests/test_supervisor_bridge.py', '.github/workflows/supervisor.yml']
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
+    name: Go tests and build (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
