@@ -26,6 +26,7 @@ import {
 } from "../api/ivyeaAgent";
 import type { MatchedSkill } from "../components/console/ActivityFeed";
 import { mergeStep, noteStep, stepFromEvent, type ConsoleStep } from "./stepLabels";
+import messages from "../locales/en/console.json";
 
 /** 老版本 agent 的自由文本叙述最多保留最近几行 —— 长任务的叙述能有几十条。 */
 const MAX_NOTES = 12;
@@ -49,6 +50,7 @@ export type Thought = { seq: number; text: string };
 /** 被这层改写的那部分轮次状态。Console 的 Turn 是它的超集。 */
 export type TurnPatchable = {
   text: string;
+  failed?: boolean;
   steps?: ConsoleStep[];
   thoughts?: Thought[];
   skills?: MatchedSkill[];
@@ -317,6 +319,16 @@ export function createTurnStream(deps: TurnStreamDeps): TurnStream {
         // 字凭空少了，必须说一声 —— 否则用户只会看到回答突然被清空。
         steps: mergeStep(t.steps || [], noteStep(note, noteSeq++)),
       }));
+    },
+    // Explicit model failures are terminal events, not transport disconnects.
+    onError: (d) => {
+      finishFlush();
+      sealSegment();
+      finalText = "";
+      const raw = String((typeof d === "string" ? d : d?.detail || d?.error) || messages.modelUnavailable).slice(0, 300);
+      const label = String(d?.error_label || "").slice(0, 300);
+      const hint = String(d?.hint || "").slice(0, 500);
+      deps.patch({ failed: true, text: [label, hint, raw].filter(Boolean).join("\n") });
     },
     // 用户按了停止：把手里那一帧落地（已经流出来的字是真跑出来的，不能吞掉），
     // 并在时间线上留一行 —— 否则界面只是"忽然不动了"，看不出是停了还是卡了。

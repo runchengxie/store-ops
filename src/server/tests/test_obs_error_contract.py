@@ -142,7 +142,8 @@ def test_access_line_carries_request_id(client, caplog):
     with caplog.at_level(logging.DEBUG, logger="ivyea.main"):
         r = client.get("/api/health", headers={"X-Request-Id": "trace-xyz"})
 
-    line = next((rec for rec in caplog.records if "/api/health" in rec.getMessage()), None)
+    line = next((rec for rec in caplog.records
+                 if rec.name == "ivyea.main" and "/api/health" in rec.getMessage()), None)
     assert line is not None, "每个请求至少要有一行自己的访问日志"
     assert "GET" in line.getMessage() and "200" in line.getMessage()
     assert r.headers["X-Request-Id"] == "trace-xyz"
@@ -154,7 +155,8 @@ def test_failed_requests_log_at_info_not_debug(client, caplog):
     with caplog.at_level(logging.INFO, logger="ivyea.main"):
         client.get("/api/skill/list")   # 未登录 → 401
 
-    assert any("/api/skill/list" in rec.getMessage() and rec.levelno >= logging.INFO
+    assert any(rec.name == "ivyea.main" and "/api/skill/list" in rec.getMessage()
+               and rec.levelno >= logging.INFO
                for rec in caplog.records), "4xx 必须记在 INFO"
 
 

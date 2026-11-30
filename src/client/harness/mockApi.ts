@@ -1522,6 +1522,12 @@ export function installMockApi(): void {
         };
         send("start", { session_id: "s-live", turn_id: "t-live", model: "deepseek-v4-pro",
                         approval: "none", read_only: true });
+        if (new URLSearchParams(location.search).get("modelerror") === "1") {
+          send("token", { text: "Synthetic evidence before failure" });
+          send("error", { error: "Synthetic quota exceeded", error_label: "Provider quota", hint: "Check provider quota" });
+          ctrl.close();
+          return;
+        }
         // 目标模式：**按请求体里的开关铺**，不是无条件铺。没开的时候验证台里
         // 一张验收清单都不该出现 —— 否则"关着的时候界面是什么样"就永远验不到。
         const goalOn = Boolean((window as any).__lastChatBody?.goal_mode);
