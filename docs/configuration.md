@@ -49,6 +49,14 @@ Console chat and image translation need their configured providers. Image transl
 
 Only the eMAG commerce adapter is enabled. Retired Amazon provider defaults and automatic registrations are removed; existing private values are preserved. Generic external Agents remain separate integrations. Installing a skill does not grant platform access. GBrain is no longer the knowledge base runtime; old GBrain setup instructions and environment examples should not be used.
 
+## Monitoring
+
+On Linux, the service monitor lists installed systemd units only, including stopped or masked units. `IVYEA_OPS_MONITOR_SERVICES` adds comma-separated unit names without the `.service` suffix. Names are validated and deduplicated. Windows returns an empty service list because this endpoint queries systemd. A failed systemd query is logged and returns an empty list, not proof that all services are healthy.
+
+Claude and Codex usage scanners cache complete JSONL events in memory and read appended events on subsequent scans. The shared cache retains at most 256 files, resets on truncation, replacement or a same-size modification, and does not change token accounting or API fields. Larger files take priority when the cache is full; equal-sized newcomers do not evict existing entries. Files outside the cache are read again. A valid final line without a newline is counted provisionally; incomplete and malformed events are skipped. The first read after a restart remains a full scan. Logs are expected to be append-only; rewriting an existing prefix while also growing a file is not detected reliably.
+
+Diagnostic exports mask email local parts as well as credentials. Domains remain visible for troubleshooting; review the export before sharing it.
+
 ## Locale configuration
 
 Only the Agent subtree currently has i18next localization. Its stable English resource ID is `en`, not `en-US`. `zh-CN` is the default saved preference, and missing translations fall back to `en`. Unsupported saved values fall back to the default. The main workbench has no global locale setting. Locale selection is presentation and must not change API keys, schemas, IDs, evidence or calculations.

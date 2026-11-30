@@ -12,15 +12,16 @@ Changes are licensed under [AGPL-3.0](license). Preserve upstream attribution.
 
 ## Upstream review baseline
 
-`upstream/main` from [Hector-xue/IvyeaOps](https://github.com/Hector-xue/IvyeaOps) has been reviewed through [`8083402` (v1.13.12)](https://github.com/Hector-xue/IvyeaOps/commit/8083402a3235e77981de2c564a0645c23fda1f89).
+`upstream/main` from [Hector-xue/IvyeaOps](https://github.com/Hector-xue/IvyeaOps) has been selectively reviewed through [`a4884f4` (v1.13.14)](https://github.com/Hector-xue/IvyeaOps/commit/a4884f4dc76ed335d4b2389397b188f6b225e36e). See the [2026-11-30 review](upstream-review-20261130.md) for adoption decisions and remaining UI follow-ups. A review baseline is not a claim that the fork contains or deploys the upstream release.
 
 - Adopted the Agent console mobile title and floating panel sizing fixes from [#167](https://github.com/Hector-xue/IvyeaOps/pull/167).
 - Removed the unused legacy SVG favicon from [#166](https://github.com/Hector-xue/IvyeaOps/pull/166). The app uses the PNG favicon.
-- Shared authentication, download and Agent reliability fixes were already ported in [fork #33](https://github.com/runchengxie/store-ops/pull/33). The remaining upstream changes affect retired features or upstream-specific presentation and release files.
+- Shared authentication, download and Agent reliability fixes were already ported in [fork #33](https://github.com/runchengxie/store-ops/pull/33).
+- Adopted installed-unit discovery, bounded incremental token-log reads and diagnostic email masking from the new range. Retain the fork's existing navigation, adapter and permission contracts.
 
 Fetch upstream before checking for new commits. Advance this baseline after reviewing the new range and recording adoption decisions.
 
 ```sh
 git fetch upstream
-git log --oneline 8083402..upstream/main
+git log --oneline a4884f4..upstream/main
 ```

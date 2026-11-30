@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import logging
 import subprocess
 import sys
@@ -14,6 +15,7 @@ import psutil
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from app.services.token_jsonl import usage_cache
 from app.core.security import require_user
 
 router = APIRouter()
@@ -195,10 +197,11 @@ def snapshot(_user: str = Depends(require_user)) -> Snapshot:
     )
 
 
-# Which systemd services to monitor. Tweak to taste.
-_WATCHED_SERVICES = [
-    "nginx",
-    "IvyeaOps",
+# Report installed units only; keep configured candidate order.
+_CORE_SERVICES = ["ivyea-ops", "ivyea-agent", "nginx", "ttyd"]
+
+# Optional services are shown only when installed.
+_OPTIONAL_SERVICES = [
     "xray",
     "hysteria-server",
     "feishu-codex-relay",
@@ -206,43 +209,69 @@ _WATCHED_SERVICES = [
     "pm2-root",
     "hermes-dashboard",
     "agents-ui",
-    "ttyd",
 ]
 
+_SERVICE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@_.:-]{0,127}$")
+
 _SERVICE_CATALOG: dict[str, tuple[str, str, str]] = {
-    "nginx": ("公网入口与 HTTPS 反向代理，承载 ops/term/cli 等域名转发", "critical", "停止后所有 Web 页面、API 与终端入口不可访问"),
-    "IvyeaOps": ("当前运维控制台后端与静态页面服务", "critical", "停止后本控制台不可用"),
-    "xray": ("Xray 代理服务，提供一组备用代理链路", "optional", "对应代理不可用，不影响 IvyeaOps 本身"),
-    "hysteria-server": ("Hysteria 代理服务，高速 UDP 代理入口", "optional", "对应代理不可用，不影响 Web 控制台"),
-    "feishu-codex-relay": ("飞书消息与 Codex/AI 会话中继服务", "on-demand", "飞书侧 AI 对话和转发停止"),
-    "warp-svc": ("Cloudflare WARP 客户端，用于出站网络代理/绕路", "optional", "WARP 出站链路不可用，通常不影响核心服务"),
-    "pm2-root": ("PM2 托管的 Node 应用进程管理器", "on-demand", "PM2 托管应用可能停止或无法自恢复"),
-    "hermes-dashboard": ("Hermes 监控/仪表盘 Web 服务", "on-demand", "Hermes 仪表盘不可访问"),
-    "agents-ui": ("Claude Code UI / Agents Web 界面", "on-demand", "Web AI 编码界面不可用"),
-    "ttyd": ("Web 服务器终端服务，嵌入 /terminal 页面", "on-demand", "网页终端不可用，SSH 不受影响"),
-    "agy": ("Antigravity AI 终端", "on-demand", "Antigravity CLI 功能停止"),
+    "ivyea-ops": ("IvyeaOps 后端与网页（就是你正在用的这个控制台）", "critical", "停止后本控制台不可用"),
+    "ivyea-agent": ("IvyeaAgent 服务：任务台、知识库和各板块的 AI 能力", "critical", "停止后所有 AI 功能不可用"),
+    "nginx": ("公网入口与 HTTPS 反向代理", "critical", "停止后所有网页与接口都无法访问"),
+    "ttyd": ("网页终端服务（/terminal 页面）", "on-demand", "网页终端不可用，SSH 不受影响"),
+    "xray": ("Xray 代理服务", "optional", "对应代理不可用，不影响 IvyeaOps"),
+    "hysteria-server": ("Hysteria 代理服务（UDP）", "optional", "对应代理不可用，不影响 IvyeaOps"),
+    "feishu-codex-relay": ("飞书消息与 AI 会话中继", "on-demand", "飞书侧 AI 对话和转发停止"),
+    "warp-svc": ("Cloudflare WARP 出站代理", "optional", "WARP 出站链路不可用，通常不影响核心服务"),
+    "pm2-root": ("PM2 托管的 Node 应用", "on-demand", "PM2 托管的应用可能停止"),
+    "hermes-dashboard": ("Hermes 仪表盘", "on-demand", "Hermes 仪表盘不可访问"),
+    "agents-ui": ("Agents 网页界面", "on-demand", "对应网页界面不可用"),
 }
+
+
+def _candidate_services() -> list[str]:
+    """Append validated configured units, preserving order and removing duplicates."""
+    extra = [x.strip() for x in os.environ.get("IVYEA_OPS_MONITOR_SERVICES", "").split(",")]
+    out: list[str] = []
+    for name in _CORE_SERVICES + _OPTIONAL_SERVICES + extra:
+        if name and _SERVICE_NAME_RE.match(name) and name not in out:
+            out.append(name)
+    return out
+
+
+def _query_units(names: list[str]) -> dict[str, tuple[str, str]]:
+    """Query candidates once and index load/active states by returned unit ID."""
+    from app.core import proc as _proc
+    r = _proc.run(   # Read-only polling must not flood the action audit log.
+        ["systemctl", "show", "-p", "Id", "-p", "LoadState", "-p", "ActiveState", "--",
+         *[f"{n}.service" for n in names]],
+        audit=False, capture_output=True, text=True, timeout=5,
+    )
+    result: dict[str, tuple[str, str]] = {}
+    for block in (r.stdout or "").split("\n\n"):
+        fields = dict(line.split("=", 1) for line in block.strip().splitlines() if "=" in line)
+        unit = fields.get("Id", "")
+        if unit.endswith(".service"):
+            result[unit[: -len(".service")]] = (fields.get("LoadState", ""), fields.get("ActiveState", ""))
+    return result
 
 
 @router.get("/services", response_model=List[ServiceStatus])
 def services(_user: str = Depends(require_user)) -> List[ServiceStatus]:
-    out: List[ServiceStatus] = []
     # systemd is Linux-only — on Windows return empty instead of a list of
     # bogus "error" rows, so the panel shows "无" rather than all-red.
     if _WINDOWS:
-        return out
-    for name in _WATCHED_SERVICES:
-        try:
-            from app.core import proc as _proc
-            r = _proc.run(   # audit=False：面板每次刷新都会跑，记了只会淹掉真正的操作
-                ["systemctl", "is-active", f"{name}.service"], audit=False,
-                capture_output=True,
-                text=True,
-                timeout=2,
-            )
-            state = r.stdout.strip() or "unknown"
-        except Exception:
-            state = "error"
+        return []
+    names = _candidate_services()
+    try:
+        units = _query_units(names)
+    except Exception as e:
+        logger.warning("systemctl show failed: %s", e)
+        return []
+    out: List[ServiceStatus] = []
+    for name in names:
+        load_state, active_state = units.get(name, ("", ""))
+        if load_state not in {"loaded", "masked"}:
+            continue
         description, category, impact = _SERVICE_CATALOG.get(
             name,
             ("系统服务", "on-demand", "影响未登记，操作前请确认依赖关系"),
@@ -250,8 +279,8 @@ def services(_user: str = Depends(require_user)) -> List[ServiceStatus]:
         out.append(
             ServiceStatus(
                 name=name,
-                active=state == "active",
-                sub_state=state,
+                active=active_state == "active",
+                sub_state="masked" if load_state == "masked" else (active_state or "unknown"),
                 description=description,
                 category=category,
                 impact=impact,
@@ -665,94 +694,105 @@ def _estimate_cost(model: str, inp: int, out: int, cache_read: int = 0, cache_wr
     ) / 1_000_000
 
 
+def _claude_state():
+    return {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "model_tokens": {}}
+
+
+def _claude_consume(state: dict, d) -> None:
+    msg = d.get("message", {}) if isinstance(d, dict) else None
+    if not isinstance(msg, dict):
+        return
+    usage = msg.get("usage", {})
+    if not usage:
+        return
+    inp = usage.get("input_tokens", 0) or 0
+    c_read = usage.get("cache_read_input_tokens", 0) or 0
+    c_write = usage.get("cache_creation_input_tokens", 0) or 0
+    out = usage.get("output_tokens", 0) or 0
+    state["input"] += inp
+    state["cache_read"] += c_read
+    state["cache_write"] += c_write
+    state["output"] += out
+    m = msg.get("model")
+    if m and not str(m).startswith("<"):
+        mt = state["model_tokens"]
+        mt[m] = mt.get(m, 0) + inp + out + c_read + c_write
+
+
 def _scan_claude_sessions(since: float) -> list:
-    """Scan Claude Code jsonl sessions for usage data."""
-    import json as _json
+    """Scan Claude Code jsonl sessions for usage data (incremental, cached per file)."""
     results = []
     root = _claude_projects()
     if root is None:
         return results
     for jsonl in root.rglob("*.jsonl"):
-        if jsonl.stat().st_mtime < since:
+        try:
+            ts = jsonl.stat().st_mtime
+            if ts < since:
+                continue
+            # 按"哪个模型烧掉的 token 最多"定这个会话的归属，而不是取文件里第一个 model。
+            # 取第一个会踩到 `<synthetic>` —— Claude Code 把配额提示/报错这类本地构造的
+            # 消息也写成 message.model，它排在真实回合前面，于是整个会话被记到一个不存在
+            # 的"模型"名下（改之前有 55 亿 token 挂在 `<synthetic>` 上）。
+            s = usage_cache.read(jsonl, _claude_state, _claude_consume)
+        except OSError:
             continue
-        session_input = session_output = session_cache_read = session_cache_write = 0
-        # 按"哪个模型烧掉的 token 最多"定这个会话的归属，而不是取文件里第一个 model。
-        # 取第一个会踩到 `<synthetic>` —— Claude Code 把配额提示/报错这类本地构造的
-        # 消息也写成 message.model，它排在真实回合前面，于是整个会话被记到一个不存在
-        # 的"模型"名下（改之前有 55 亿 token 挂在 `<synthetic>` 上）。
-        model_tokens: dict = {}
-        ts = jsonl.stat().st_mtime
-        with open(jsonl, encoding="utf-8") as fh:
-            for line in fh:
-                try:
-                    d = _json.loads(line)
-                    msg = d.get("message", {})
-                    if isinstance(msg, dict):
-                        usage = msg.get("usage", {})
-                        if usage:
-                            inp = usage.get("input_tokens", 0)
-                            c_read = usage.get("cache_read_input_tokens", 0)
-                            c_write = usage.get("cache_creation_input_tokens", 0)
-                            out = usage.get("output_tokens", 0)
-                            session_input += inp
-                            session_cache_read += c_read
-                            session_cache_write += c_write
-                            session_output += out
-                            m = msg.get("model")
-                            if m and not str(m).startswith("<"):
-                                model_tokens[m] = model_tokens.get(m, 0) + inp + out + c_read + c_write
-                except Exception:
-                    logger.debug("_json.loads 失败（旁路，已忽略）", exc_info=True)
-        model = max(model_tokens, key=model_tokens.get) if model_tokens else None
-        if session_input > 0 or session_output > 0 or session_cache_read > 0 or session_cache_write > 0:
+        mt = s["model_tokens"]
+        model = max(mt, key=mt.get) if mt else None
+        if s["input"] > 0 or s["output"] > 0 or s["cache_read"] > 0 or s["cache_write"] > 0:
             results.append({
                 "ts": ts,
                 "model": model or "claude-code",
-                "input": session_input,
-                "output": session_output,
-                "cache_read": session_cache_read,
-                "cache_write": session_cache_write,
+                "input": s["input"],
+                "output": s["output"],
+                "cache_read": s["cache_read"],
+                "cache_write": s["cache_write"],
             })
     return results
 
 
+def _codex_state():
+    return {"usage": None, "ts": None}
+
+
+def _codex_consume(state: dict, d) -> None:
+    if not isinstance(d, dict):
+        return
+    payload = d.get("payload") or {}
+    if payload.get("type") != "token_count":
+        return
+    info = payload.get("info") or {}
+    total_usage = info.get("total_token_usage") or {}
+    if not total_usage:
+        return
+    state["usage"] = total_usage
+    raw_ts = d.get("timestamp")
+    ts = None
+    if raw_ts:
+        try:
+            ts = _datetime.fromisoformat(raw_ts.replace("Z", "+00:00")).timestamp()
+        except Exception:
+            ts = None
+    if raw_ts:
+        state["ts"] = ts
+
+
 def _read_codex_rollout_usage(path: str) -> dict | None:
-    """Return final token_count from a Codex rollout jsonl when available."""
-    import json as _json
+    """Return final token_count from a Codex rollout jsonl when available (incremental)."""
     if not path:
         return None
     p = _Path(path)
     if not p.exists():
         return None
-    usage = None
-    ts = None
     try:
-        with open(p, encoding="utf-8") as fh:
-            for line in fh:
-                try:
-                    d = _json.loads(line)
-                except Exception:
-                    continue
-                payload = d.get("payload") or {}
-                if payload.get("type") != "token_count":
-                    continue
-                info = payload.get("info") or {}
-                total_usage = info.get("total_token_usage") or {}
-                if not total_usage:
-                    continue
-                usage = total_usage
-                raw_ts = d.get("timestamp")
-                if raw_ts:
-                    try:
-                        ts = _datetime.fromisoformat(raw_ts.replace("Z", "+00:00")).timestamp()
-                    except Exception:
-                        ts = None
+        state = usage_cache.read(p, _codex_state, _codex_consume)
     except Exception:
         return None
+    usage = state["usage"]
     if not usage:
         return None
     return {
-        "ts": ts,
+        "ts": state["ts"],
         "input": int(usage.get("input_tokens") or 0),
         "output": int(usage.get("output_tokens") or 0),
         "total": int(usage.get("total_tokens") or 0),
