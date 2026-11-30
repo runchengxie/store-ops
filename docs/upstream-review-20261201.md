@@ -35,4 +35,4 @@ The previous decisions about Amazon, Lingxing, BI, navigation and theme replacem
 
 See the [execution record](superpowers/plans/2026-12-01-upstream-sync.md) for checks against the task revision. No dependency constraints or artifact schemas change. Coverage, Python static typing and standalone security scans are not newly claimed; the configured checks and dependency audit remain the gates.
 
-Source sync, merge and runtime deployment are separate states. The identified local backend uses a stable release directory, not this source checkout. This review does not claim to have upgraded or restarted that release or the external Agent.
+Source sync, merge and runtime deployment are separate states. Subsequent launcher inspection corrected the initial topology assumption: the local backend uses a separate release Python environment but loads the primary source checkout. Source updates alone did not establish a frontend rebuild or backend reload. Deployment requires separate runtime evidence; see [upstream maintenance](upstream-sync.md). The external Agent is a separate dependency.

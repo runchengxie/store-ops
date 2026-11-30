@@ -10,6 +10,8 @@
 
 本项目是 [Hector-xue/IvyeaOps](https://github.com/Hector-xue/IvyeaOps) 的自托管 fork，聚焦 eMAG RO 的证据巡检、经营摘要与本地草稿，采用通用运营底座与唯一 eMAG adapter，Amazon 执行入口已下线。
 
+上游审查基线、待处理更新和独立的部署验证，见[上游维护](upstream-sync.md)。
+
 [带来源的运营检查与记录](emag-playbooks.md)覆盖审核修复、Listing、变体、竞品观察、广告复盘、入仓装箱和成本依据，全部保留为本地工作流。
 
 [费用与结算对账](fee-payout-reconciliation.md)：人工证据导入、来源可追溯，不付款或自动采集财务资料。
