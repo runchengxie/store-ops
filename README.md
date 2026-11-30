@@ -10,6 +10,8 @@ A self-hosted eMAG RO operations workspace, forked from [Hector-xue/IvyeaOps](ht
 
 See [platform adapter boundaries](docs/platform-adapters.md) for the common contract and upgrade behavior.
 
+For the reviewed upstream checkpoint, unreviewed changes and separate deployment evidence, see [upstream maintenance](docs/upstream-sync.md).
+
 ## Current capabilities
 
 - Read-only eMAG RO collection for offers, selected seller/FBE orders, returns, invoices and VAT data.

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "upstream_repository": "https://github.com/Hector-xue/IvyeaOps.git",
+  "upstream_ref": "refs/heads/main",
+  "reviewed_through": "e5777218012a616ca1395570d5ac3abd7ccaaf9d",
+  "integration_commit": "3d4e41e5f4748a26bd0366dbb170438c04fbc7d2",
+  "review_record": "docs/upstream-review-20261201.md",
+  "policy": "docs/upstream-sync.md"
+}
