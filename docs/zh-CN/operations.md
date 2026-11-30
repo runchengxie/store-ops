@@ -30,9 +30,9 @@ python -m pytest app/tests -q --timeout=180 --timeout-method=thread
 ruff check .
 ```
 
-CI 将后端 suite 和平台矩阵分开，后端测试矩阵覆盖 Linux 和 Windows，macOS CI 暂时停用。安装 test/MCP test requirements，避免依赖缺失导致 skip。实际执行结果以审计表为准，不从 CI 配置推断成功。127.0.0.1:5199 的组件 harness 用合成 API 渲染真实 App，不可作为店铺证据。
+Windows 上运行 Python 测试前，请先在 PowerShell 设置 `$env:PYTHONUTF8 = '1'`，与 CI 保持一致。CI 在 Linux 和 Windows 上运行 `tests`，仅在 Ubuntu 上运行 `app/tests`，macOS CI 暂时停用。`app/tests` 中的数据库权限断言检查 POSIX 文件权限，不能验证 Windows ACL。安装 test/MCP test requirements，避免依赖缺失导致 skip。实际执行结果以审计表为准，不从 CI 配置推断成功。127.0.0.1:5199 的组件 harness 用合成 API 渲染真实 App，不可作为店铺证据。
 
-当前仓库没有配置覆盖率阈值、专用安全扫描器或依赖审计 CI 门禁，不能描述为这些检查已通过。`uv pip check` 检查依赖兼容性，不查漏洞。`npm audit` 需要支持 audit endpoint 的 registry，镜像可能返回实现错误。
+前端 CI job 在 `npm ci` 后运行 `npm audit --registry=https://registry.npmjs.org`，没有降低漏洞严重级别门槛。在 `src/client` 可运行同一命令，检查已安装的依赖树。该门禁不审计 Python 或 Go 依赖。项目没有配置覆盖率阈值、Python 类型检查门禁或专用源码安全扫描器。配置了门禁不能证明某个版本已经通过。`uv pip check` 检查已安装 Python 依赖的兼容性，不查漏洞。registry 镜像可能不支持 npm audit 接口。
 
 ## 已知限制
 
