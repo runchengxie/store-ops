@@ -117,6 +117,11 @@ def configure_logging(data_dir: Path | None = None) -> None:
             # 降级为只输出到 stdout，并把原因说清楚。
             root.warning("日志落盘不可用，仅输出到控制台：%s", exc)
 
+    # HTTP client INFO/DEBUG records can include credentials in query strings.
+    # Keep warnings/errors and honor a stricter application log level.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(max(level, logging.WARNING))
+
     # uvicorn 自带 handler，不关掉会导致每条访问日志打印两遍。
     for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
         lg = logging.getLogger(name)

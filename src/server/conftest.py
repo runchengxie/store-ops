@@ -19,6 +19,8 @@
 from __future__ import annotations
 
 import os
+import shlex
+import subprocess
 import tempfile
 
 import pytest
@@ -31,6 +33,7 @@ os.environ["USERPROFILE"] = _TEST_HOME
 os.environ["IVYEA_HOME"] = tempfile.mkdtemp(prefix="ivyea-tests-agent-")
 os.environ["HERMES_HOME"] = tempfile.mkdtemp(prefix="ivyea-tests-hermes-")
 os.environ["IVYEA_AGENT_AUTO_START"] = "0"
+os.environ["IVYEA_AGENT_URL"] = "http://127.0.0.1:9"
 
 # 同样的道理，对日志落盘也要堵一次：`app.core.obs.configure_logging()` 是在
 # `app.main` **被 import 的那一刻**执行的，比下面那个 fixture 换 data_dir 要早，
@@ -72,6 +75,21 @@ os.environ.setdefault("HERMES_HOME", tempfile.mkdtemp(prefix="ivyea-tests-legacy
 # token 归档 / 领星自动化几个循环）跟被测逻辑一点关系没有，却占掉 setup 的大半。
 # 224 个测试 × 每次一遍 = 分钟级的浪费。建表照做，只跳过后台任务。
 os.environ.setdefault("IVYEA_OPS_SKIP_STARTUP_TASKS", "1")
+
+# Guard subprocess control as well as HTTP access, including across module reloads.
+_POPEN_INIT = subprocess.Popen.__init__
+
+
+def _no_real_agent_control(self, args, *a, **kw):
+    words = shlex.split(args, posix=False) if isinstance(args, str) else [str(x) for x in args]
+    executables = [w.strip('"\'').replace("\\", "/").rsplit("/", 1)[-1].lower() for w in words]
+    if "self" in words and {"update", "service-stop", "service-start"} & set(words) \
+            and any(w in {"ivyea", "ivyea.exe"} for w in executables):
+        raise RuntimeError("Tests must not control IvyeaAgent")
+    _POPEN_INIT(self, args, *a, **kw)
+
+
+subprocess.Popen.__init__ = _no_real_agent_control
 
 from app.core.config import settings  # noqa: E402
 
