@@ -4,6 +4,8 @@
 
 The optional supervisor schedules fixed read-only eMAG workers. Go owns dispatch and durable task status; Python retains collection, credentials, snapshot publication, business checks and authoritative monitoring pause controls. The TypeScript UI remains unchanged.
 
+Cancellation-marker reads retry a transient `PermissionError` up to four attempts, waiting 10, 20 and 40 ms between attempts. Persistent denial and invalid markers remain errors; a running worker keeps an unknown outcome instead of continuing or being replayed. This does not change ACLs or grant access.
+
 ## Build and configure
 
 Build from `src/supervisor` with the Go version named in its module and CI:
