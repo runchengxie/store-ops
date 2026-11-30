@@ -146,6 +146,20 @@ def test_endpoint_requires_admin():
     assert r.status_code in (401, 403), "诊断包是整机横截面，不能让匿名或普通成员导走"
 
 
+def test_redact_masks_emails_alongside_credentials():
+    out = diagnostics.redact({
+        "mail_address": "shopowner@qq.com",
+        "note": "Contact ops.team@example.co.uk or sk-abcdefghijklmnopqrstuv",
+        "password": "owner@example.com",
+        "nested": ["other@example.com"],
+    })
+    assert out["mail_address"] == "s***@qq.com"
+    assert "o***@example.co.uk" in out["note"]
+    assert "ops.team" not in out["note"] and "abcdefghijkl" not in out["note"]
+    assert "owner@example.com" not in out["password"]
+    assert out["nested"] == ["o***@example.com"]
+
+
 def test_endpoint_returns_a_zip_attachment(admin_client):
     r = admin_client.get("/api/health/diagnostic-bundle?lines=100")
     assert r.status_code == 200

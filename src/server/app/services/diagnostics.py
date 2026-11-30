@@ -52,6 +52,9 @@ _SECRET_VALUE = re.compile(
 )
 
 
+_EMAIL = re.compile(r"\b([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
+
+
 def _mask(value: str) -> str:
     """``sk-abc…`` → ``sk-***(len=51)``：保留前缀与长度，够判断填没填错。"""
     if not value:
@@ -71,8 +74,8 @@ def redact(obj: Any, _key_hint: str = "") -> Any:
         if obj and _SECRET_HINT.search(_key_hint or ""):
             return _mask(obj)
         if _SECRET_VALUE.search(obj):
-            return _SECRET_VALUE.sub(lambda m: _mask(m.group(0)), obj)
-        return obj
+            obj = _SECRET_VALUE.sub(lambda m: _mask(m.group(0)), obj)
+        return _EMAIL.sub(lambda m: m.group(1)[:1] + "***@" + m.group(2), obj)
     return obj
 
 
