@@ -30,9 +30,9 @@ python -m pytest app/tests -q --timeout=180 --timeout-method=thread
 ruff check .
 ```
 
-CI separates the backend suites and platform matrix. The server test matrix covers Linux and Windows; macOS CI is temporarily disabled. Install test and MCP-test requirements to avoid dependency-based skips. The local evidence table records actual results, not inferred CI success. The real-component harness uses Vite on 127.0.0.1:5199; it replaces API responses with synthetic fixtures while rendering the production App tree. Never use synthetic fixtures as store evidence.
+On Windows, set `$env:PYTHONUTF8 = '1'` in PowerShell before running Python tests, matching CI. CI runs `tests` on Linux and Windows, and `app/tests` on Ubuntu only; macOS CI is temporarily disabled. The `app/tests` database-mode assertion checks POSIX permissions and does not validate Windows ACLs. Install test and MCP-test requirements to avoid dependency-based skips. The local evidence table records actual results, not inferred CI success. The real-component harness uses Vite on 127.0.0.1:5199; it replaces API responses with synthetic fixtures while rendering the production App tree. Never use synthetic fixtures as store evidence.
 
-The repository currently has no configured coverage threshold, dedicated security-scanner gate or dependency-audit CI gate. Do not describe these as passing. `uv pip check` checks installed dependency compatibility, not vulnerability status. `npm audit` needs a registry that supports the audit endpoint; a mirror may return an implementation error.
+The client CI job runs `npm audit --registry=https://registry.npmjs.org` after `npm ci`, without a reduced severity threshold. From `src/client`, run the same audit command to check the installed dependency tree. This gate does not audit Python or Go dependencies. No coverage threshold, Python type-checking gate or dedicated source security scanner is configured. A configured gate is not evidence that a particular revision passed it. `uv pip check` checks installed Python dependency compatibility, not vulnerability status. Registry mirrors may not implement the npm audit endpoint.
 
 ## Known limits and external boundaries
 

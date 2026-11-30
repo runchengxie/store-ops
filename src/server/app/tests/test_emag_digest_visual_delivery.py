@@ -15,7 +15,7 @@ def test_image_unknown_is_terminal(tmp_path, monkeypatch):
     config = {
         "image_enabled": True,
         "state_dir": str(tmp_path),
-        "cli_command": ["/fake"],
+        "cli_command": [str(tmp_path / "fake-cli")],
         "recipient_open_id": "ou_test",
         "font_path": None,
     }
@@ -52,7 +52,7 @@ def test_upload_success_is_not_message_success(tmp_path, monkeypatch):
     config = {
         "image_enabled": True,
         "state_dir": str(tmp_path),
-        "cli_command": ["/fake"],
+        "cli_command": [str(tmp_path / "fake-cli")],
         "recipient_open_id": "ou_test",
     }
     with sqlite3.connect(tmp_path / "delivery.sqlite3") as db:
@@ -217,8 +217,8 @@ def test_bad_migration_cutoff_is_rejected_before_any_external_call(tmp_path, mon
         "timezone": "Europe/Bucharest",
         "locale": "zh-CN",
         "state_dir": str(tmp_path),
-        "cli_command": ["/fake"],
-        "source_commands": {"daily": ["/source"], "weekly": ["/source"]},
+        "cli_command": [str(tmp_path / "fake-cli")],
+        "source_commands": {"daily": [str(tmp_path / "source")], "weekly": [str(tmp_path / "source")]},
         "image_legacy_before": cutoff,
     }
     monkeypatch.setattr(d, "_execute", lambda *a: pytest.fail("Invalid migration config performed external I/O"))
