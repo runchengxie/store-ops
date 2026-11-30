@@ -12,10 +12,66 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      full:
+        description: Run every check and all supported Python combinations
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Select checks
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.select.outputs.backend }}
+      frontend: ${{ steps.select.outputs.frontend }}
+      migration: ${{ steps.select.outputs.migration }}
+      powershell: ${{ steps.select.outputs.powershell }}
+      supervisor: ${{ steps.select.outputs.supervisor }}
+      server_matrix: ${{ steps.select.outputs.server_matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test change selection and result gating
+        run: python -m unittest discover -s scripts -p test_ci_changes.py -v
+      - name: Select check families and Python matrix
+        id: select
+        env:
+          FORCE_FULL: ${{ inputs.full || false }}
+        run: python scripts/ci_changes.py select
+
+  docs:
+    name: Documentation and review metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test documentation validation
+        run: python -m unittest discover -s scripts -p test_ci_docs.py -v
+      - name: Check documentation links and review metadata
+        run: python scripts/check-docs.py
+
   lint:
-    name: ruff (后端 lint 门禁)
+    name: Backend lint (Ruff)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,14 +82,13 @@ jobs:
           args: check
           src: src/server
   server:
-    name: server tests (${{ matrix.os }} · py${{ matrix.python }})
+    name: Backend tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        # macOS CI is temporarily disabled; Windows and Linux remain required.
-        os: [ubuntu-latest, windows-latest]
-        python: ["3.11", "3.12"]
+      matrix: ${{ fromJSON(needs.changes.outputs.server_matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,8 +114,6 @@ jobs:
       # --timeout 而不是任由它挂：挂起在 CI 上表现为"作业转 6 小时然后被杀"，
       # 日志要等作业结束才可读，等于什么线索都拿不到。有了每测试超时，挂起会变成
       # 一条指名道姓的失败。thread 方法在 Windows 上也有效（signal 方法只支持 POSIX）。
-      - name: Check maintained documentation links
-        run: python scripts/check-docs.py
       - name: Test
         working-directory: src/server
         run: python -m pytest tests -q --timeout=120 --timeout-method=thread
@@ -75,7 +128,9 @@ jobs:
   #      主矩阵的反馈速度。
   # 只跑 ubuntu：这批是纯业务逻辑，跨平台风险由上面的矩阵覆盖。
   app-tests:
-    name: server tests · app/tests (ubuntu · py3.12)
+    name: Backend business tests (Linux, Python 3.12)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -103,14 +158,16 @@ jobs:
   # 「换台机器数据能完整搬过去」是自托管产品最不能出错的承诺之一，而路径分隔符、
   # 文本编码、隐藏文件这些恰恰是最容易在跨平台时悄悄坏掉的地方。
   migrate-cross-platform:
-    name: 跨平台迁移 (Linux 导出 → Windows 还原)
+    name: Migration export (Linux)
+    needs: changes
+    if: needs.changes.outputs.migration == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r src/server/requirements.txt
-      - name: 造数据并导出
+      - name: Create fixtures and export backup
         working-directory: src/server
         shell: bash
         run: python ../../scripts/ci_migrate_export.py
@@ -122,7 +179,7 @@ jobs:
           retention-days: 1
 
   migrate-restore-windows:
-    name: 跨平台迁移 · Windows 还原
+    name: Migration restore (Windows)
     runs-on: windows-latest
     needs: [migrate-cross-platform]
     steps:
@@ -134,7 +191,7 @@ jobs:
         with:
           name: migrate-archive
           path: src/server/ci-migrate
-      - name: 还原并核对
+      - name: Restore and verify backup
         working-directory: src/server
         shell: bash
         run: python ../../scripts/ci_migrate_verify.py
@@ -145,11 +202,13 @@ jobs:
     # 而那时候他连 IvyeaOps 都还没跑起来，报错也回不到我们这里。
     # 这里只做解析（不执行），足够挡住语法错、引号/花括号不配平、
     # 反引号续行后带了尾随空格这类静默断行。
-    name: PowerShell 脚本语法门禁
+    name: PowerShell syntax
+    needs: changes
+    if: needs.changes.outputs.powershell == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 解析全部 .ps1
+      - name: Parse PowerShell scripts
         shell: pwsh
         run: |
           $bad = 0
@@ -170,7 +229,9 @@ jobs:
           if ($bad -gt 0) { exit 1 }
 
   client:
-    name: client build + typecheck
+    name: Frontend checks and build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -211,7 +272,7 @@ jobs:
       - name: Locale contracts
         working-directory: src/client
         run: npm run test:i18n
-      - name: 门禁：不许直接读后端 detail
+      - name: Check backend error display contract
         working-directory: src/client
         # 见 scripts/check-errtext.mjs：422 的 detail 是对象数组，直接渲染会把
         # 整页崩成「渲染失败」。清零之后靠这条挡回潮。
@@ -219,3 +280,24 @@ jobs:
       - name: Build
         working-directory: src/client
         run: npm run build
+
+  supervisor:
+    name: Supervisor checks
+    needs: changes
+    if: needs.changes.outputs.supervisor == 'true'
+    uses: ./.github/workflows/supervisor.yml
+
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, docs, lint, server, app-tests, migrate-cross-platform, migrate-restore-windows, powershell-syntax, client, supervisor]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify all selected checks succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python scripts/ci_changes.py result

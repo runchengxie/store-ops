@@ -18,6 +18,7 @@ git log 记得住「改了什么」，记不住「为什么不选另一条路」
 
 | 编号 | 决策 | 日期 |
 |---|---|---|
+| 0067 | [Select CI checks by change scope](0067-scoped-ci.md) | 2026-12-01 |
 | 0066 | [One scoped xterm runtime](0066-scoped-xterm-runtime.md) | 2026-11-30 |
 | 0065 | [Staged marketplace writes](0065-staged-marketplace-writes.md) | 2026-11-14 |
 | 0064 | [Local fee and payout evidence](0064-local-fee-payout-evidence.md) | 2026-11-10 |
