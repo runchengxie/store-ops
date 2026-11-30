@@ -1,5 +1,7 @@
 # 更新日志
 
+- Retry transient cancellation-marker read permission errors with a bounded delay. Persistent denial still stops the worker with an unknown outcome rather than ignoring cancellation or repeating work.
+
 - Require patched PDF parsing and tracing dependencies (`pypdf>=6.21.4`, `opentelemetry-api>=1.45.2`). Existing environments require a separate dependency update and verification.
 
 - Keep Agent console titles readable on narrow screens and restore the compact title size in the floating Agent panel.

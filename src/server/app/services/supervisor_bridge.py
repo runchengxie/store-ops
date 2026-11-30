@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import sqlite3
+import time
 
 from app.core.config import settings
 from app.services import automation_control, emag_jobs, store_artifacts
@@ -102,11 +103,19 @@ def receipt(store_id, job_id):
 
 
 def _cancelled(store_id, job_id):
-    try:
-        with _path(job_id).with_suffix('.cancel').open('rb') as stream:
-            raw = stream.read(4097)
-    except FileNotFoundError:
-        return False
+    for attempt in range(4):
+        try:
+            with _path(job_id).with_suffix('.cancel').open('rb') as stream:
+                raw = stream.read(4097)
+            break
+        except FileNotFoundError:
+            return False
+        except PermissionError:
+            # Windows can briefly deny a read while the marker is published.
+            # Persistent denial still propagates; never infer "not cancelled".
+            if attempt == 3:
+                raise
+            time.sleep(0.01 * (2 ** attempt))
     try:
         marker = json.loads(raw)
     except (ValueError, UnicodeError) as exc:
