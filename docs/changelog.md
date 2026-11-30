@@ -1,6 +1,7 @@
 # 更新日志
 
 - Adopt upstream installed-service discovery, incremental Claude/Codex usage reads and diagnostic email masking. Preserve Windows service behavior, token accounting and the eMAG-only adapter boundary. These source changes require a separate runtime update before they affect an existing server.
+- Retry transient cancellation-marker read permission errors with a bounded delay. Persistent denial still stops the worker with an unknown outcome rather than ignoring cancellation or repeating work.
 
 - Require patched PDF parsing and tracing dependencies (`pypdf>=6.21.4`, `opentelemetry-api>=1.45.2`). Existing environments require a separate dependency update and verification.
 

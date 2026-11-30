@@ -44,8 +44,8 @@ Files: `src/server/app/services/token_jsonl.py`, `src/server/app/routers/monitor
 
 ## Task 3: Review record and delivery
 
-- [ ] Record adoption/defer decisions for all 34 upstream commits in maintained documentation, update the review baseline and priority Chinese configuration docs.
-- [ ] Run backend tests, Ruff, docs links and applicable security/dependency checks; record actual results.
+- [x] Record adoption/defer decisions for all 34 upstream commits in maintained documentation, update the review baseline and priority Chinese configuration docs.
+- [x] Run backend tests, Ruff, docs links and applicable security/dependency checks; record actual results.
 - [ ] Review the complete diff, open a PR against the user's fork, wait for required checks, merge and clean only this task's worktree.
 
 ## Execution ledger
@@ -62,4 +62,5 @@ Files: `src/server/app/services/token_jsonl.py`, `src/server/app/routers/monitor
 - Dependency checks: `uv pip check` passed for the 90-package development environment; pip-audit using OSV found no known vulnerabilities. The default audit service did not complete and was stopped before the OSV retry.
 - No coverage threshold, Python type-check gate or dedicated source security scanner is configured. Frontend files and dependencies are unchanged.
 
-- Final full `tests` run: 765 passed, 1 skipped, one intermittent supervisor cancellation result (`unknown` instead of `paused`). Supervisor code is unchanged; its independent 30-test group passed, and unchanged-main isolated reproduction passed. Full main/branch comparison is in progress; do not infer a cause from the isolated successes.
+- Full-suite comparison: unchanged main passed 747 tests with 1 skip; the upstream branch passed 766 tests with 1 skip. An earlier upstream-branch run had 765 passes and one intermittent supervisor cancellation result (`unknown` instead of `paused`). A separate controlled run on unchanged cancellation code reproduced a PermissionError reading the marker; the original historical exception was not captured.
+- Independent sidefix #61 adds four bounded PermissionError read attempts (10/20/40 ms), retaining persistent-denial unknown and invalid-marker errors. New regressions were RED before and GREEN after; 40 affected tests and 30/30 controlled cross-process iterations passed, with no outstanding Important review findings. The sidefix is included in #60 for combined validation before either runtime update.

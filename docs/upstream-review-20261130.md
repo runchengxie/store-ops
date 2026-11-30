@@ -32,3 +32,7 @@ The remaining independent pieces of `d42b7a5` include authenticated-login redire
 No dependency, database, artifact schema, locale or commerce-provider contract changes are introduced. Token archive consumers retain the same record fields and accounting. The first log scan remains cold; no latency guarantee is inferred from upstream's measurements.
 
 The PR's checks establish source validation. Merge, release, runtime restart and deployment are separate states; this document does not establish that an existing server adopted the changes.
+
+## Independent validation finding
+
+A Windows cross-process cancellation test intermittently returned `unknown`. A controlled run against unchanged cancellation code reproduced `PermissionError` while opening a newly published cancellation marker. [Fork #61](https://github.com/runchengxie/store-ops/pull/61) adds bounded read retries while preserving fail-closed behavior for persistent denial and invalid markers. This independent repair is included for combined validation in [fork #60](https://github.com/runchengxie/store-ops/pull/60); it is not an upstream feature adoption. No task is replayed and no ACL is changed.
