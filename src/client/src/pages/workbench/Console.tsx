@@ -805,7 +805,7 @@ function ConsoleInner({ embedded = false, sessionId: embedSession = "",
         onLiveBegin: (d) => { attached = true; stream.handlers.onLiveBegin?.(d); },
       }, { signal });
     } catch {
-      return attached;      // 404 = 这条会话没有活轮；其余按接不上处理
+      return attached || stream.failed();
     } finally {
       stream.finish();
     }
@@ -1165,7 +1165,9 @@ function ConsoleInner({ embedded = false, sessionId: embedSession = "",
         abortRef.current = null;
         return;
       }
-      if (e?.explicit) {
+      if (stream.failed()) {
+        // The provider already reported a terminal failure; keep its evidence.
+      } else if (e?.explicit) {
         // serve 显式宣告轮次失败（模型报错/额度不足）：直接展示，绝不傻等。
         patchTurn(aiId, { failed: true, running: false, text: String(e?.message || "模型暂不可用") });
       } else if (liveSid) {

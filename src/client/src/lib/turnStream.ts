@@ -107,6 +107,8 @@ export type TurnStream = {
   cancel: () => void;
   /** 本轮已收到的正文（final 到达后是终稿）。 */
   text: () => string;
+  /** Explicit provider failure is terminal even if the transport later fails. */
+  failed: () => boolean;
   firstTokenAt: () => number;
   lastTokenAt: () => number;
   usage: () => any;
@@ -124,6 +126,7 @@ export function createTurnStream(deps: TurnStreamDeps): TurnStream {
   let flushRaf = 0;
   let noteSeq = 0;
   let finalText = "";
+  let failed = false;
   let firstTokenAt = 0;
   let lastTokenAt = 0;
   let turnUsage: any = null;
@@ -324,6 +327,7 @@ export function createTurnStream(deps: TurnStreamDeps): TurnStream {
     onError: (d) => {
       finishFlush();
       sealSegment();
+      failed = true;
       finalText = "";
       const raw = String((typeof d === "string" ? d : d?.detail || d?.error) || messages.modelUnavailable).slice(0, 300);
       const label = String(d?.error_label || "").slice(0, 300);
@@ -344,7 +348,7 @@ export function createTurnStream(deps: TurnStreamDeps): TurnStream {
       // final 到达时手里常常还攥着没落地的一帧：收尾那几个字和 final 多半在同一个
       // 网络分片里到。两种走法 —— final 自带规范文本（引证门通过后的终稿）→ 草稿
       // 作废、整体替换；不带文本（老 agent、兜底通道）→ 必须把那一帧补落地。
-      if (d?.text) cancelFlush();
+      if (failed || d?.text) cancelFlush();
       else finishFlush();
       if (typeof d?.readonly_blocked === "number" && d.readonly_blocked > 0) {
         deps.patch({ readonlyBlocked: d.readonly_blocked });
@@ -361,16 +365,20 @@ export function createTurnStream(deps: TurnStreamDeps): TurnStream {
       }
       if (d?.usage) turnUsage = d.usage;
       if (d?.context) deps.setCtxUsage(d.context as IvyeaContextUsage);
-      if (d?.text) { finalText = String(d.text); deps.patch({ text: finalText }); }
+      if (!failed && d?.text) { finalText = String(d.text); deps.patch({ text: finalText }); }
       deps.onFinal?.(d);
     },
   };
 
   return {
-    handlers,
+    // Ignore late/replayed content after an error; final usage is still useful.
+    handlers: Object.fromEntries(Object.entries(handlers).map(([name, handler]) => [name,
+      (data: any) => { if (!failed || name === "onFinal") handler(data); },
+    ])) as IvyeaStreamHandlers,
     finish: () => { finishFlush(); flushThought(); },
     cancel: cancelFlush,
     text: () => finalText,
+    failed: () => failed,
     firstTokenAt: () => firstTokenAt,
     lastTokenAt: () => lastTokenAt,
     usage: () => turnUsage,

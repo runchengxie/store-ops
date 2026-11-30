@@ -11,7 +11,7 @@ Fork baseline: `223d584`. The [previous review](upstream-review-20261130.md) cov
 - From `83bbcc0`: suppress HTTP client DEBUG/INFO records that can contain token-bearing URLs, while retaining WARNING/ERROR records subject to the configured application level. This is not blanket redaction of arbitrary warning messages or historical logs.
 - From `83bbcc0`: isolate tests from the live Agent HTTP address and prevent `ivyea self update/service-stop/service-start` subprocess control. Preserve the fork's stronger existing HOME/profile isolation and disabled auto-start. Extend command matching for quoted Windows paths. The guard covers direct argv and shell command words, not arbitrary nested scripts.
 - From `0da740b`: scope application access-log assertions to the application logger, so HTTP client noise cannot satisfy them.
-- From `9c365eb`: display explicit model error events in both direct and reattached streams via the shared turn reducer. Preserve text received before failure, show the provider label/hint, mark the turn failed and suppress follow-up generation. Use a canonical English catalog fallback; provider text retains its supplied language. No result-card or chart subsystem is added.
+- From `9c365eb`: display explicit model error events in both direct and reattached streams via the shared turn reducer. Preserve text and Markdown rendering received before failure, show the provider label/hint, mark the turn failed and suppress follow-up generation. The fork also latches failure against trailing events and subsequent transport loss, preserving the error instead of entering recovery. Use a canonical English catalog fallback; provider text retains its supplied language. No result-card or chart subsystem is added.
 
 ## Remaining decisions
 

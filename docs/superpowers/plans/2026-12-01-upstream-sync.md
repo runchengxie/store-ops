@@ -21,12 +21,13 @@
 ## Validation ledger
 
 - Backend safety/logging regressions: 20 passed after RED reproduction (9 failures, 1 pass before fixes).
-- Model-error regressions: 2 failed before the handler, 2 passed after it.
-- Real App: error text/hint visible with nonzero computed bounds on desktop and phone; prior evidence retained and stop control absent.
-- Frontend reliability tests: 9 passed; Agent locale contract: 8 passed. Locked dependency installation audited 411 packages with no vulnerabilities.
+- Model-error regressions: 2 failed before the handler, 2 passed after it. Review added a third regression reproducing trailing-event overwrite; all 3 now pass.
+- Real App: 12 combinations of direct/reattached streams, normal close/trailing events/transport loss, and 1440px/390px viewports passed. Error text/hint has nonzero computed bounds; prior Markdown table stays rendered, stop control is absent and no unnecessary recovery request occurs.
+- Initial frontend reliability tests: 9 passed; Agent locale contract: 8 passed. Locked dependency installation audited 411 packages with no vulnerabilities. The final reliability set includes the third model-error regression.
 - Ruff passed; development environment dependency compatibility passed (90 packages).
 - First backend full run: 779 passed, 1 skipped, 1 encoding failure because invocation omitted required `PYTHONUTF8=1`; corrected full run: 780 passed, 1 skipped. Agent/platform integration consumers: 34 passed.
 - TypeScript check and production frontend build passed. Vite reports existing large-chunk and mixed static/dynamic import warnings.
 - Shared temporary-directory ACLs prevented the initial sandboxed pytest run and the first Vite build. Dedicated task temporary paths avoid modifying ACLs or shared files.
 - Documentation link check passed (25 maintained entry points). No dependencies or thresholds changed. Full app/tests validation is delegated to the configured Ubuntu CI job; the local app/tests result above covers the affected Agent/platform consumers only.
 - Full CI, independent review and delivery results pending. Source baseline remains `223d584`; the PR head identifies the exact candidate under remote validation.
+- Independent review found two Important issues (prior Markdown rendering and terminal failure behavior), reproduced before fixing. Re-review pending. React best-practices review: changes introduce no hooks, fetching waterfalls, component remounts or new rendering dependencies; provider error text remains plain text.

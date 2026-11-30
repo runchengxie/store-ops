@@ -1482,6 +1482,7 @@ export function installMockApi(): void {
    */
   const wantApprovals = Number(new URLSearchParams(location.search).get("approval") || 0);
   const wantRestate = new URLSearchParams(location.search).get("restate") === "1";
+  const modelError = new URLSearchParams(location.search).get("modelerror");
 
   /** 一段真的 SSE —— 兜底通道读的是流，喂 JSON 它一个字也解不出来。 */
   const sse = (chunks: string[]) => new Response(
@@ -1503,7 +1504,7 @@ export function installMockApi(): void {
    * 验证台里根本复现不出来 —— 而任务台最容易被改坏的恰恰是这一段。
    * 节奏按真实一轮铺：先思考 ~6s，再一步工具，最后才吐正文。
    */
-  const agentStream = () => {
+  const agentStream = (live = false) => {
     const enc = new TextEncoder();
     stopped.at = 0;
     // 每一拍都看一眼有没有人按停止 —— 真 agent 是在模型流的每个事件和每个工具步
@@ -1520,11 +1521,21 @@ export function installMockApi(): void {
           ctrl.close();
           return true;
         };
+        if (live) send("live_begin", { running: true, seq: 1, dropped: 0 });
         send("start", { session_id: "s-live", turn_id: "t-live", model: "deepseek-v4-pro",
                         approval: "none", read_only: true });
-        if (new URLSearchParams(location.search).get("modelerror") === "1") {
-          send("token", { text: "Synthetic evidence before failure" });
+        if (modelError) {
+          send("token", { text: "| Synthetic evidence before failure | Value |\n|---|---|\n| Sample | 12 |" });
           send("error", { error: "Synthetic quota exceeded", error_label: "Provider quota", hint: "Check provider quota" });
+          if (modelError === "disconnect") {
+            await beat(80);
+            ctrl.error(new Error("Synthetic transport loss after model failure"));
+            return;
+          }
+          if (modelError === "trailing") {
+            send("token", { text: "Unwanted trailing token" });
+            send("final", { text: "Unwanted trailing final" });
+          }
           ctrl.close();
           return;
         }
@@ -1787,6 +1798,8 @@ export function installMockApi(): void {
       return Promise.resolve(sse(["兜底通道", "答的这一段。"]));
     }
     if (/\/api\/ivyea-agent\/chat\/sessions\/[^/]+\/live/.test(url)) {
+      (window as any).__harnessLiveReads = ((window as any).__harnessLiveReads || 0) + 1;
+      if (modelError) return Promise.resolve(agentStream(true));
       return Promise.resolve(liveStream());
     }
     if (url.startsWith("/api/ivyea-agent/chat/stream")) {
