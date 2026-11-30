@@ -1,6 +1,6 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { login, register } from "../api/client";
+import { login, me, register } from "../api/client";
 import { errText } from "../lib/errText";
 
 type Mode = "login" | "register";
@@ -13,9 +13,25 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const navigate = useNavigate();
+  const sessionProbe = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    sessionProbe.current = controller;
+    me(controller.signal).then(() => {
+      if (!cancelled && !controller.signal.aborted) navigate("/", { replace: true });
+    }).catch(() => { /* Anonymous and offline visitors keep a usable login form. */ });
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (sessionProbe.current === controller) sessionProbe.current = null;
+    };
+  }, [navigate]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    sessionProbe.current?.abort();
     setLoading(true);
     setError(null);
     setNotice(null);

@@ -53,8 +53,8 @@ export async function logout() {
   await api.post("/auth/logout");
 }
 
-export async function me() {
-  const { data } = await api.get<AuthUser>("/auth/me");
+export async function me(signal?: AbortSignal) {
+  const { data } = await api.get<AuthUser>("/auth/me", { signal });
   return data;
 }
 

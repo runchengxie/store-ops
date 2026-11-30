@@ -29,7 +29,8 @@
     "test:citation": "node e2e/citation-restatement.mjs",
     "test:reattach": "node e2e/live-reattach.mjs",
     "test:workbench": "node --test e2e/simple-workbench.test.mjs",
-    "test:reliability": "node --test e2e/upstream-reliability.test.mjs",
+    "test:reliability": "node --test e2e/upstream-reliability.test.mjs e2e/upstream-followups.test.mjs",
+    "test:e2e:upstream": "node e2e/upstream-followups-browser.mjs",
     "test:render": "node --test e2e/render-contract.test.mjs",
     "test:emag-playbooks": "node --test e2e/emag-playbooks.test.mjs",
     "test:emag-research": "node --test e2e/emag-research.test.mjs",
@@ -80,10 +81,7 @@
     "rehype-raw": "^7.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
-    "tailwind-merge": "^3.6.0",
-    "xterm": "^5.3.0",
-    "xterm-addon-fit": "^0.8.0",
-    "xterm-addon-webgl": "^0.16.0"
+    "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.19",

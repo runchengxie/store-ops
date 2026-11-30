@@ -778,8 +778,8 @@ const ROUTES: Array<[string, Canned | ((url: string) => Canned)]> = [
   // 服务器终端：两列栅格（终端列表 + 终端）。第三栏「会话内容快照」已移除，
   // 这里要能验出终端确实铺满了右边、没留白。
   ["/terminal/live/sessions", { sessions: [
-    { id: "s-1", title: "默认终端", cwd: "/root", status: "running", archived: false,
-      created_at: 1755400000, updated_at: 1755400000 },
+    { id: "s-1", title: "默认终端", user_id: "admin", shell: "/bin/bash", workdir: "/root", status: "live", archived: false,
+      last_preview: "Synthetic terminal", created_at: "2026-11-30T10:30:00Z", updated_at: "2026-11-30T10:30:00Z" },
   ] }],
   // 字段名照抄 server/app/routers/terminal.py 的 get_live_history —— 少一个 items
   // 前端就是 `data.items.length` 直接崩，整页变「页面渲染出错」。
@@ -1385,11 +1385,17 @@ export function installMockApi(): void {
     if (full === '/auth/me') {
       const scenario = new URLSearchParams(location.search).get('authcase');
       authAttempts++;
+      if (scenario === 'late') {
+        return new Promise((resolve, reject) => {
+          (window as any).__harnessResolveAuth = () => resolve(reply(config));
+          (window as any).__harnessRejectAuth = () => reject(Object.assign(new Error('Synthetic late auth rejection'), { response: { status: 401 } }));
+        });
+      }
       const failures = scenario === 'transient' ? 2 : Infinity;
       if (scenario === 'recover' && (window as any).__harnessAuthRecovered) return reply(config);
       if (scenario && authAttempts <= failures) {
         if (scenario === 'network') throw new Error('Synthetic network outage');
-        const status = scenario === 'denied' ? 403 : 503;
+        const status = scenario === 'unauthorized' ? 401 : scenario === 'denied' ? 403 : 503;
         throw Object.assign(new Error('Synthetic auth failure'), { response: { status } });
       }
     }

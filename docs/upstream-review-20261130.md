@@ -27,7 +27,7 @@ Reviewed range: [`8083402..a4884f4`](https://github.com/Hector-xue/IvyeaOps/comp
 
 ## Follow-ups and delivery boundary
 
-The remaining independent pieces of `d42b7a5` include authenticated-login redirection, terminal date handling and deduplicating the old/new xterm packages. Together with Markdown preview, these require frontend regression and browser checks before adoption. They are not declared fixed by this backend change.
+The independent frontend follow-up adopts authenticated-login redirection, terminal date handling and xterm package consolidation from `d42b7a5`, plus Markdown preview rendering from `85fad10`. It has separate behavior and real-App browser checks. See [ADR 0066](decisions/0066-scoped-xterm-runtime.md) and [usage](usage.md). The broad upstream navigation and design-system replacements remain deferred.
 
 No dependency, database, artifact schema, locale or commerce-provider contract changes are introduced. Token archive consumers retain the same record fields and accounting. The first log scan remains cold; no latency guarantee is inferred from upstream's measurements.
 

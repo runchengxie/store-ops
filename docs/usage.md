@@ -6,6 +6,10 @@ The optional [single-offer price API](emag-write-readiness.md#single-offer-price
 
 ## Daily workflow
 
+An existing authenticated session visiting `/login` returns to the workbench. A rejected or unavailable session check leaves the login form usable; signing in still requires the backend.
+
+The knowledge editor renders Markdown in its preview and hides complete leading frontmatter there. Editing and saving preserve the original document, including metadata. Raw HTML in Markdown is not executed. Terminal dates use the browser's local time zone and a 24-hour display, including the year for other years; invalid timestamp text remains visible unchanged.
+
 After login, `/workbench` opens a compact store overview with four evidence metrics, up to three prioritized checks and a permanent Agent conversation. More opens detailed tools and account settings. Chat defaults to text, send/stop and the effective permission state; Options reveals the remaining controls. The view is designed for a desktop screen; narrow screens switch between Overview, Suggestions and Conversation without clearing the conversation.
 
 Ask assistant (问助手) prefills a question with the selected store, snapshot and exact product references; only Send calls the configured Agent. An existing conversation remains bound to its original store and snapshot after changing the overview store. Start a new conversation for the selected store explicitly, after waiting for or stopping an active task. History lists this browser's per-user store/session references, not a complete cross-device history.
