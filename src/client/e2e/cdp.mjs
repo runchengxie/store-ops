@@ -31,7 +31,7 @@ export class WsCDP {
 
   /** 起一个 headless Chrome 并连上它的浏览器级 CDP 端点。 */
   static async launch(args) {
-    const chrome = spawn("google-chrome", args, { stdio: ["ignore", "ignore", "pipe"] });
+    const chrome = spawn(process.env.CHROME_BIN || "google-chrome", args, { stdio: ["ignore", "ignore", "pipe"] });
     let buf = "";
     const url = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`Chrome never printed a DevTools URL: ${buf.slice(-2000)}`)), 20_000);

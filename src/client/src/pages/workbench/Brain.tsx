@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useConfirm } from "../../components/ConfirmDialog";
 import BrainMarkdown from "./BrainMarkdown";
+import { markdownPreview } from "../../lib/markdownPreview";
 import SheetSelect from "../../components/SheetSelect";
 import KnowledgeGovernancePanel from "./KnowledgeGovernance";
 import MemoryPanel from "./MemoryPanel";
@@ -645,7 +646,12 @@ const copyMessage = (m: ChatMsg) => {
               <button className="tbtn" onClick={() => save(true)} disabled={saving}>{saving ? "导入中..." : "保存并导入"}</button>
             </div>
             <textarea className="inp" value={content} onChange={(e) => setContent(e.target.value)} placeholder="# Markdown 内容" style={{ minHeight: 360, border: "none", borderRadius: 0, resize: "vertical", fontSize: "var(--fs-12)", lineHeight: 1.65 }} />
-            <div style={{ borderTop: "1px solid var(--b)", padding: 10 }}><div className="ct">PREVIEW</div><pre style={{ whiteSpace: "pre-wrap", color: "var(--t2)", fontSize: "var(--fs-11)", lineHeight: 1.7, maxHeight: 240, overflow: "auto" }}>{content || "暂无内容"}</pre></div>
+            <div role="region" aria-label="Markdown 预览" style={{ borderTop: "1px solid var(--b)", padding: 10 }}>
+              <div className="ct">PREVIEW</div>
+              <div style={{ maxHeight: 240, overflow: "auto" }}>
+                {content.trim() ? <BrainMarkdown>{markdownPreview(content)}</BrainMarkdown> : "暂无内容"}
+              </div>
+            </div>
           </div>
         </div>
       )}

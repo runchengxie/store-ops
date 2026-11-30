@@ -1,5 +1,7 @@
 # 更新日志
 
+- Render knowledge Markdown previews without changing stored frontmatter, return authenticated visitors from login, preserve invalid terminal timestamp text and share the existing scoped xterm runtime. Add real-App desktop/mobile regressions for login, preview safety and terminal input, fitting and reconnection.
+
 - Adopt upstream installed-service discovery, incremental Claude/Codex usage reads and diagnostic email masking. Preserve Windows service behavior, token accounting and the eMAG-only adapter boundary. These source changes require a separate runtime update before they affect an existing server.
 - Retry transient cancellation-marker read permission errors with a bounded delay. Persistent denial still stops the worker with an unknown outcome rather than ignoring cancellation or repeating work.
 

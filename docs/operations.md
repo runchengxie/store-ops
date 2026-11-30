@@ -12,6 +12,8 @@ No eMAG task is registered by the schedule preparation page. The generic Agent s
 
 ## Checks used by the project
 
+The independent upstream UI regressions are included in `npm run test:reliability`. For real-App browser checks, start `npm run dev:harness` in `src/client`, then run `npm run test:e2e:upstream` from a separate terminal. The browser runner defaults to `http://127.0.0.1:5199/`; set `IVYEA_HARNESS_URL` for an isolated alternate harness port. Set `CHROME_BIN` to an installed Chromium-compatible executable when `google-chrome` is not on PATH. It uses a temporary browser profile, synthetic APIs and a simulated terminal socket, not a live shell or production evidence. The checks cover 1440px and 390px viewports.
+
 From `src/client`:
 
 ```bash

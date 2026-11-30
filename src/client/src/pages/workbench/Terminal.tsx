@@ -27,6 +27,7 @@ import TerminalToolbar from "../../components/TerminalToolbar";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { getSettings } from "../../api/settings";
 import { errText } from "../../lib/errText";
+import { formatTerminalTime as fmtTime } from "../../lib/terminalTime";
 import { TopbarActions } from "../../lib/uiSlots";
 import { useLocation } from "react-router-dom";
 
@@ -41,15 +42,6 @@ function fmtBytes(n: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}
-
-function fmtTime(v?: string | null) {
-  if (!v) return "-";
-  try {
-    return new Date(v).toLocaleString();
-  } catch {
-    return v;
-  }
 }
 
 function mergeHistory(prev: TerminalHistoryItem[], incoming: TerminalHistoryItem[]) {
