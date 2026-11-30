@@ -34,6 +34,8 @@ Windows 上运行 Python 测试前，请先在 PowerShell 设置 `$env:PYTHONUTF
 
 前端 CI job 在 `npm ci` 后运行 `npm audit --registry=https://registry.npmjs.org`，没有降低漏洞严重级别门槛。在 `src/client` 可运行同一命令，检查已安装的依赖树。该门禁不审计 Python 或 Go 依赖。项目没有配置覆盖率阈值、Python 类型检查门禁或专用源码安全扫描器。配置了门禁不能证明某个版本已经通过。`uv pip check` 检查已安装 Python 依赖的兼容性，不查漏洞。registry 镜像可能不支持 npm audit 接口。
 
+后端依赖要求 PDF 解析使用 `pypdf>=6.21.4`，FastAPI 的 tracing 依赖使用 `opentelemetry-api>=1.45.2`，作为安全最低版本。修改源码 requirements 不会升级已有环境或重启服务。应通过相应部署的正常维护流程更新依赖，核对安装版本并重新运行漏洞审计，再确认修复完成。参见 [pypdf 公告](https://github.com/advisories/GHSA-5849-834g-hvw5)和 [OpenTelemetry 公告](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg)。
+
 ## 已知限制
 
 - 回执发布前中止可能只留下旧记录，需核对时间和引用 ID。

@@ -34,6 +34,8 @@ On Windows, set `$env:PYTHONUTF8 = '1'` in PowerShell before running Python test
 
 The client CI job runs `npm audit --registry=https://registry.npmjs.org` after `npm ci`, without a reduced severity threshold. From `src/client`, run the same audit command to check the installed dependency tree. This gate does not audit Python or Go dependencies. No coverage threshold, Python type-checking gate or dedicated source security scanner is configured. A configured gate is not evidence that a particular revision passed it. `uv pip check` checks installed Python dependency compatibility, not vulnerability status. Registry mirrors may not implement the npm audit endpoint.
 
+Backend requirements set security floors of `pypdf>=6.21.4` for PDF parsing and `opentelemetry-api>=1.45.2` for FastAPI's tracing dependency. Updating source requirements does not upgrade an existing environment or restart a service. Apply dependency updates through the deployment's normal maintenance process, check the installed versions and rerun its dependency audit before claiming remediation. See the [pypdf advisory](https://github.com/advisories/GHSA-5849-834g-hvw5) and [OpenTelemetry advisory](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg).
+
 ## Known limits and external boundaries
 
 - A run interrupted before receipt publication may leave only an older receipt. Inspect timestamps and referenced IDs.
