@@ -36,6 +36,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.core.system_paths import system_dir_hit
 from app.core.security import require_user, verify_session
 from app.services import agent_registry as registry
 from app.services import agent_session_service as svc
@@ -878,28 +879,18 @@ from pathlib import Path as _Path
 
 logger = logging.getLogger("ivyea.routers.agent_hub")
 
-# Paths that must never be written to (or read from) via the agent file API.
-# Includes obvious kernel interfaces plus base OS directories that, even when
-# the process runs as root, should not be mutated through a web UI — moving
-# /etc/passwd is the canonical "oops" incident this list defends against.
-_FORBIDDEN_PREFIXES = (
-    "/proc", "/sys", "/dev", "/boot",
-    "/etc", "/usr", "/lib", "/lib64", "/sbin", "/bin",
-    "/var/lib", "/var/log",
-    # /run holds systemd state; touching it can wedge services.
-    "/run",
-)
+def _check_file_path(path: _Path) -> None:
+    if system_dir_hit(str(path.resolve())):
+        raise HTTPException(403, "禁止访问系统目录")
 
 
 def _safe_path(base: str, rel: str) -> _Path:
     """Resolve a relative path under base, preventing traversal."""
     resolved = (_Path(base) / rel).resolve()
     base_resolved = _Path(base).resolve()
-    if not str(resolved).startswith(str(base_resolved)):
+    if not resolved.is_relative_to(base_resolved):
         raise HTTPException(403, "路径越界")
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(resolved).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(resolved)
     return resolved
 
 
@@ -910,9 +901,7 @@ def list_files(
 ) -> dict[str, Any]:
     """List directory contents."""
     target = _Path(path).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target)
     if not target.is_dir():
         raise HTTPException(404, "目录不存在")
     items = []
@@ -940,9 +929,7 @@ def download_file(
 ):
     """Download a single file."""
     target = _Path(path).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target)
     if not target.is_file():
         raise HTTPException(404, "文件不存在")
     return FileResponse(str(target), filename=target.name)
@@ -957,16 +944,15 @@ async def upload_file(
     """Upload a file. Defaults to ~/saved-images when no dest given."""
     if not dest:
         target_dir = _Path.home() / "saved-images"
+        _check_file_path(target_dir)
         target_dir.mkdir(parents=True, exist_ok=True)
     else:
         target_dir = _Path(dest).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target_dir).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target_dir)
     if not target_dir.is_dir():
         raise HTTPException(404, "目标目录不存在")
     filename = _Path(file.filename).name if file.filename else "upload"
-    target_file = target_dir / filename
+    target_file = _safe_path(str(target_dir), filename)
     content = await file.read()
     target_file.write_bytes(content)
     return {"ok": True, "path": str(target_file), "size": len(content)}
@@ -980,9 +966,7 @@ def delete_file(
     """Delete a file or directory (recursive)."""
     import shutil
     target = _Path(path).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target)
     if not target.exists():
         raise HTTPException(404, "文件不存在")
     if target.is_dir():
@@ -1004,18 +988,14 @@ def mkdir(
     if "/" in name or "\\" in name or name in ("", ".", ".."):
         raise HTTPException(400, "非法目录名")
     parent = _Path(path).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(parent).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(parent)
     if not parent.is_dir():
         raise HTTPException(404, "父目录不存在")
     target = (parent / name).resolve()
     # Re-check resolved path to defeat ../ trickery.
-    if not str(target).startswith(str(parent)):
+    if not target.is_relative_to(parent):
         raise HTTPException(400, "路径越界")
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target)
     if target.exists():
         raise HTTPException(409, "同名条目已存在")
     target.mkdir(parents=False)
@@ -1034,17 +1014,13 @@ def rename(
     if "/" in new_name or "\\" in new_name or new_name in ("", ".", ".."):
         raise HTTPException(400, "非法文件名")
     source = _Path(path).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(source).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(source)
     if not source.exists():
         raise HTTPException(404, "源文件不存在")
     target = (source.parent / new_name).resolve()
-    if not str(target).startswith(str(source.parent)):
+    if not target.is_relative_to(source.parent):
         raise HTTPException(400, "路径越界")
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target)
     if target.exists():
         raise HTTPException(409, "同名条目已存在")
     source.rename(target)
@@ -1062,9 +1038,7 @@ def read_file(
     """Return a text file's content for the inline editor. Binary or
     oversized files return a flag instead of content (UI offers download)."""
     target = _Path(path).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target)
     if not target.is_file():
         raise HTTPException(404, "文件不存在")
     size = target.stat().st_size
@@ -1092,9 +1066,7 @@ def write_file(
 ) -> dict[str, Any]:
     """Save edited text content back to a file."""
     target = _Path(body.path).resolve()
-    for prefix in _FORBIDDEN_PREFIXES:
-        if str(target).startswith(prefix):
-            raise HTTPException(403, "禁止访问系统目录")
+    _check_file_path(target)
     if target.is_dir():
         raise HTTPException(400, "目标是目录")
     target.parent.mkdir(parents=True, exist_ok=True)

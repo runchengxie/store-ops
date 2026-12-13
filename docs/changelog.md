@@ -1,5 +1,7 @@
 # 更新日志
 
+- Apply cross-platform system directory checks to Agent files and project creation. Update the default IvyeaAgent to v1.16.12. See the [upstream review](upstream-review-20261214.md) ([中文](zh-CN/upstream-review-20261214.md)). Existing installations require a separate update.
+
 - Select CI checks by changed paths, use two backend environments for ordinary changes, retain full weekly/manual/release validation and report a fail-closed `CI result`. Use English check titles and keep technical setup details under docs.
 
 - Selectively review upstream through `e577721`: suppress verbose HTTP client URL logs, isolate tests from the live Agent and display explicit model failures while retaining prior streamed evidence. Preserve the eMAG-only workbench and execution boundaries. See the [review decisions](upstream-review-20261201.md) ([中文](zh-CN/upstream-review-20261201.md)); source sync does not deploy an existing runtime.

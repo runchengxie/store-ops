@@ -17,7 +17,7 @@ def test_default_agent_ref_is_the_validated_release():
     env.pop('IVYEA_AGENT_REF', None)
     result = resolve(env)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == 'v1.16.9'
+    assert result.stdout.strip() == 'v1.16.12'
 
 
 def test_explicit_agent_ref_is_preserved():

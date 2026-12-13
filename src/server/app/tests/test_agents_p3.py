@@ -147,6 +147,7 @@ def test_workspace_root_in_blocklist_still_allows_subpaths(monkeypatch):
     import posixpath
     from types import SimpleNamespace
     monkeypatch.setattr(P, 'os', SimpleNamespace(path=posixpath))
+    monkeypatch.setattr(P, 'platform', 'linux')
     monkeypatch.setattr(P, "WORKSPACES_ROOT", "/root")
     assert P._validate_workspace_path("/root/my-project") == "/root/my-project"
     assert P._validate_workspace_path("/root/agents/demo") == "/root/agents/demo"

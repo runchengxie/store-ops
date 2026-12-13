@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from app.core.system_paths import system_dir_hit, under
 from app.agents import repos
 from app.agents.db import db_conn
 from app.agents.routers._actor import actor_is_admin, bind_actor, require_admin_actor
@@ -71,11 +72,14 @@ def _resolve_in_project(project_root: str, target: str) -> str:
     """
     resolved = (os.path.abspath(target) if os.path.isabs(target)
                 else os.path.abspath(os.path.join(project_root, target)))
+    canonical = os.path.realpath(resolved)
+    if system_dir_hit(canonical):
+        raise HTTPException(403, "禁止访问系统目录")
     if actor_is_admin():
         return resolved
 
     root = os.path.abspath(project_root)
-    if resolved != root and not resolved.startswith(root + os.sep):
+    if not under(canonical, os.path.realpath(root)):
         raise HTTPException(403, "只有管理员可以访问项目目录以外的路径")
     return resolved
 
@@ -196,7 +200,8 @@ async def file_tree(project_id: str, root: Optional[str] = Query(None)) -> list:
     # `root` overrides the project root so the panel can navigate up / into any
     # directory (admin-only local board — see _resolve_in_project). Defaults to
     # the project's own path.
-    base = os.path.abspath(_expand_workspace_path(root)) if root else _project_root(project_id)
+    project = _project_root(project_id)
+    base = _resolve_in_project(project, os.path.abspath(_expand_workspace_path(root)) if root else project)
     if not os.path.isdir(base):
         raise HTTPException(404, f"Directory not found: {base}")
     return _build_file_tree(base, max_depth=4, depth=0)
@@ -295,7 +300,7 @@ async def upload_files(project_id: str, files: list[UploadFile] = File(...),
         except (ValueError, TypeError):
             rel_paths = []
     if not targetPath or targetPath in (".", "./"):
-        target_dir = os.path.abspath(root)
+        target_dir = _resolve_in_project(root, ".")
     else:
         target_dir = _resolve_in_project(root, targetPath)
     os.makedirs(target_dir, exist_ok=True)
@@ -368,6 +373,8 @@ async def browse_filesystem(path: Optional[str] = Query(None)) -> dict:
                 "suggestions": _windows_drives()}
     target = _expand_workspace_path(path) if path else WORKSPACES_ROOT
     target = os.path.abspath(target)
+    if system_dir_hit(os.path.realpath(target)):
+        raise HTTPException(403, "禁止访问系统目录")
     if not os.path.isdir(target):
         raise HTTPException(404, "Directory not accessible")
     tree = _build_file_tree(target, max_depth=1, depth=0)
@@ -404,6 +411,8 @@ async def create_folder(body: CreateFolderBody) -> dict:
     # 但仅限管理员 —— 否则普通成员能在机器上任意位置创建目录。
     require_admin_actor("在任意位置创建目录")
     target = os.path.abspath(_expand_workspace_path(body.path))
+    if system_dir_hit(os.path.realpath(target)):
+        raise HTTPException(403, "禁止访问系统目录")
     parent = os.path.dirname(target)
     if not os.path.exists(parent):
         raise HTTPException(404, "Parent directory does not exist")
