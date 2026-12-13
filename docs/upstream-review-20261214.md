@@ -6,6 +6,8 @@ From fork baseline 36c9101, review [e577721 through 53c7d62](https://github.com/
 
 Separately update the default IvyeaAgent dependency from v1.16.9 to v1.16.12 (380ebf3). Test the installer ref, frozen entry point and routes. Local source and explicit overrides still take precedence. CI results belong to the integrating PR. This review does not verify a live provider, upgrade existing installations or deploy a release.
 
+Integration [4380301](https://github.com/runchengxie/store-ops/pull/68) passed CI. An extra Windows app/tests run failed the POSIX mode assertion in test_private_database on both 36c9101 and the integration branch. Windows ACLs still require separate verification.
+
 | PR | Merge | Commits | Decision |
 |---|---|---:|---|
 | [#174](https://github.com/Hector-xue/IvyeaOps/pull/174) | d1eaac8 | 14 | Exclude automation, seller jobs, release tags and the absent MCP overview (ab3e1b0, c461f42). Require equivalent redaction before exposing any inventory. Defer model-slot migration and external runners until existing settings can round-trip. |

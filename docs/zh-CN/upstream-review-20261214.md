@@ -6,6 +6,8 @@
 
 另将 IvyeaAgent 默认依赖从 v1.16.9 升至 v1.16.12（380ebf3），验证安装版本、打包入口和路由。本地源码和显式覆盖设置仍优先。CI 结果见集成 PR。本次未验证在线模型、升级现有安装或部署版本。
 
+集成提交 [4380301](https://github.com/runchengxie/store-ops/pull/68) 的 CI 已通过。Windows 额外运行 app/tests 时，test_private_database 的 POSIX 权限断言在 36c9101 和本次分支都失败。Windows ACL 仍需单独验证。
+
 | PR | 合并 | 普通提交数 | 取舍 |
 |---|---|---:|---|
 | [#174](https://github.com/Hector-xue/IvyeaOps/pull/174) | d1eaac8 | 14 | 排除店铺自动化、发布标签及本仓库没有的 MCP 清单。将来引入清单前须落实 ab3e1b0 和 c461f42 的脱敏要求。模型槽位迁移和外部执行器等旧配置能往返转换后再评估。 |
