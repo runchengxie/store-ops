@@ -4,7 +4,7 @@
 
 Use the [review checkpoint](../configs/upstream-review.json) to find unreviewed upstream changes. This fork selectively ports shared infrastructure and reliability fixes while keeping eMAG RO as its only enabled commerce adapter. GitHub's upstream `behind` count measures ancestry; it does not distinguish missing changes from adapted ports or deliberately excluded features.
 
-The checkpoint currently records upstream `e577721`, integrated by fork commit `3d4e41e`. The [review record](upstream-review-20261201.md) links to earlier decisions. A zero unreviewed count means all commits through the fetched upstream tip have recorded decisions, not that every upstream feature is present. Deferred features remain deferred until explicitly revisited.
+The checkpoint currently records upstream `53c7d62`, integrated by fork commit `4380301`. The [review record](upstream-review-20261214.md) links to earlier decisions. A zero unreviewed count means all commits through the fetched upstream tip have recorded decisions, not that every upstream feature is present. Deferred features remain deferred until explicitly revisited.
 
 ## Check for new changes
 
