@@ -13,6 +13,7 @@ PRIORITY += ['docs/emag-playbooks.md','docs/zh-CN/emag-playbooks.md','docs/emag-
 PRIORITY += [f'docs/zh-CN/{name}.md' for name in ('readme','architecture','installation','configuration','usage','operations')]
 PRIORITY += ['docs/upstream-sync.md', 'docs/zh-CN/upstream-sync.md',
              'docs/upstream-review-20261201.md', 'docs/zh-CN/upstream-review-20261201.md',
+             'docs/upstream-review-20261214.md', 'docs/zh-CN/upstream-review-20261214.md',
              'docs/ci.md', 'docs/zh-CN/ci.md', 'docs/source-workflows.md', 'docs/zh-CN/source-workflows.md']
 
 

@@ -11,6 +11,7 @@ self-sufficiency is tracked for before P9 cutover.
 from __future__ import annotations
 
 import os
+from sys import platform
 import logging
 import posixpath
 from pathlib import Path
@@ -19,6 +20,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from app.core.system_paths import system_dir_hit, under
 from app.agents import repos, synchronizer
 from app.agents.db import db_conn
 from app.agents.routers._actor import actor_is_admin, bind_actor
@@ -33,7 +35,7 @@ _MAX_PAGE = 200
 # Workspace-path safety (shared/utils.ts) — used only by create-project.
 WORKSPACES_ROOT = os.getenv("WORKSPACES_ROOT") or str(Path.home())
 _FORBIDDEN = {
-    "/", "/etc", "/bin", "/sbin", "/usr", "/dev", "/proc", "/sys", "/var",
+    "/etc", "/bin", "/sbin", "/usr", "/dev", "/proc", "/sys", "/var",
     "/boot", "/root", "/lib", "/lib64", "/opt", "/tmp", "/run",
 }
 
@@ -158,32 +160,21 @@ def _validate_workspace_path(requested: str) -> str:
     normalized = repos.normalize_project_path(requested)
     if not normalized:
         raise HTTPException(400, "Workspace path is required")
-    absolute = repos.normalize_project_path(os.path.abspath(normalized))
+    # Normalization drops the slash of a Windows drive root. Never treat it as a relative path.
+    if os.path.splitdrive(normalized)[0] and not os.path.splitdrive(normalized)[1]:
+        raise HTTPException(400, "Cannot use a drive root as workspace location")
+    absolute = repos.normalize_project_path(os.path.realpath(normalized))
     root = repos.normalize_project_path(os.path.realpath(WORKSPACES_ROOT))
-    # Workspaces may live anywhere the user browses to — opening projects on other
-    # drives (D:\…) is a core need on Windows. The agents board is admin-only and
-    # runs on the user's own machine (the terminal already grants full local
-    # access), so home-containment isn't the boundary; the system-critical-dir
-    # block below still applies. (POSIX _FORBIDDEN dirs are unaffected on Windows.)
-    if absolute == "/":
+    if not os.path.splitdrive(absolute)[1].strip("/") or absolute.endswith(":"):
         raise HTTPException(400, "Cannot use system-critical directories as workspace locations")
-    # Block system-critical dirs — but never the workspace root itself or its
-    # subtree. When the server runs as root, home (== WORKSPACES_ROOT) is /root,
-    # which is also listed in _FORBIDDEN; without this exemption *every* path under
-    # the user's own home is rejected and project creation is impossible.
-    for forbidden in _FORBIDDEN:
-        if root == forbidden or root.startswith(forbidden + "/"):
-            continue  # the workspace root legitimately lives at/under this dir
-        if absolute == forbidden or absolute.startswith(forbidden + "/"):
-            if forbidden == "/var" and (absolute.startswith("/var/tmp") or absolute.startswith("/var/folders")):
-                continue
-            raise HTTPException(400, f"Cannot create workspace in system directory: {forbidden}")
-
-    # 上面这段"随便哪儿都行、只挡系统目录"是给**管理员**的（Windows 上要能在
-    # 别的盘建项目）。普通成员即使被授予 agents 板块，也只能在工作区根之内建
-    # —— 否则他可以把项目建到任意目录，再借文件接口读写那整棵树，等于绕开
-    # files._resolve_in_project 的项目内包含检查。
-    if not actor_is_admin() and absolute != root and not absolute.startswith(root + "/"):
+    # Preserve home installations and temporary workspaces within their exact boundaries.
+    allowed = ["/var/tmp", "/var/folders"] if platform != "win32" else []
+    if os.path.splitdrive(root)[1].strip("/") and not root.endswith(":"):
+        allowed.append(root)
+    forbidden = system_dir_hit(absolute, platform=platform, posix_dirs=_FORBIDDEN, allow=allowed)
+    if forbidden:
+        raise HTTPException(400, f"Cannot create workspace in system directory: {forbidden}")
+    if not actor_is_admin() and not under(absolute, root, platform):
         raise HTTPException(403, "只有管理员可以在工作区根目录以外创建项目")
     return absolute
 

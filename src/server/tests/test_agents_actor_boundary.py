@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
@@ -102,10 +103,11 @@ def test_admin_keeps_browsing_outside_the_project(project):
     """管理员的"上一级"导航是真实需求，不能被这次收紧误伤。"""
     token = _with_actor(True)
     try:
-        # 用一个**当前平台上真实存在的**项目外绝对路径。原先这里硬写
-        # "/etc/hostname" 并断言原样返回 —— 在 Windows 上 abspath 会把它补成
-        # "D:\etc\hostname"，断言必挂，但代码行为是对的。
-        outside_abs = os.path.abspath(os.path.join(os.sep, "etc", "hostname"))
+        system = os.environ["SystemRoot"] if os.name == "nt" else "/etc"
+        with pytest.raises(HTTPException) as exc:
+            files_mod._resolve_in_project(str(project), system)
+        assert exc.value.status_code == 403
+        outside_abs = str(project.parent / "outside.txt")
         assert files_mod._resolve_in_project(str(project), outside_abs) == outside_abs
         assert files_mod._resolve_in_project(str(project), "../outside.txt") == \
             os.path.abspath(str(project.parent / "outside.txt"))
@@ -141,12 +143,11 @@ def test_admin_can_still_create_projects_anywhere_but_system_dirs(monkeypatch, t
         # 这里要验的是管理员可以在根之外建，别顺手选个会被系统目录规则挡掉的路径。
         outside = str(Path(os.path.abspath(os.sep)) / "home" / "someone-else" / "p")
         assert Path(projects_mod._validate_workspace_path(outside)) == Path(outside)
-        # /etc 与根目录属于系统关键目录，管理员也不许在这儿建项目。
-        # （Windows 上没有 /etc 这层语义，_FORBIDDEN 是 POSIX 词表，跳过。）
-        if os.name != "nt":
-            for bad in ("/etc/passwd", "/"):
-                with pytest.raises(Exception):
-                    projects_mod._validate_workspace_path(bad)
+        system = os.environ["SystemRoot"] if os.name == "nt" else "/etc"
+        for bad in (system, os.path.abspath(os.sep)):
+            with pytest.raises(HTTPException) as exc:
+                projects_mod._validate_workspace_path(bad)
+            assert exc.value.status_code == 400
     finally:
         _actor._actor_is_admin.reset(token)
 
