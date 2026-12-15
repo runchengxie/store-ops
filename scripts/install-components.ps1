@@ -57,7 +57,8 @@ function Show-Status {
     Write-Host "Codex:  $(if ($codex) { $codex.Source } else { 'not installed' })"
     Write-Host "Claude: $(if ($claude) { $claude.Source } else { 'not installed' })"
     Write-Host "Brain:  $env:USERPROFILE\brain"
-    Write-Host "Ivyea:  $env:USERPROFILE\.ivyea\knowledge"
+    $agentRoot = if ($env:IVYEA_HOME) { $env:IVYEA_HOME } else { Join-Path $env:USERPROFILE ".ivyea" }
+    Write-Host "Ivyea:  $(Join-Path $agentRoot knowledge)"
 }
 
 function Add-UserPath($dir) {
@@ -187,7 +188,7 @@ function Install-IvyeaAgent {
     }
 
     $UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { [Environment]::GetFolderPath("UserProfile") }
-    $IvyeaHome = Join-Path $UserHome ".ivyea"
+    $IvyeaHome = if ($env:IVYEA_HOME) { $env:IVYEA_HOME } else { Join-Path $UserHome ".ivyea" }
     New-Item -ItemType Directory -Force -Path (Join-Path $IvyeaHome "knowledge") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $IvyeaHome "models") | Out-Null
 

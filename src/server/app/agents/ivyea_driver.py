@@ -6,7 +6,7 @@ ivyea-agent ≥1.2.0 emits Claude Code-aligned NDJSON on stdout:
   {"type":"user","message":{content:[tool_result]}}          -> tool_result
   {"type":"result","result","usage","total_cost_cny",...}    -> token budget, then complete
 
-每轮一个进程 + `--resume <session_id>` 续接原生会话（~/.ivyea/sessions/）。
+每轮一个进程 + `--resume <session_id>` 续接原生会话（$IVYEA_HOME/sessions/）。
 
 **stdin 是开着的**（ivyea-agent ≥ v1.16.1 的 `--input-format stream-json`）：那条
 控制通道让轮次跑着的时候还能从这边走回去 —— 追加指令、回答选项卡、优雅中止。
@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from app.agents.claude_sessions import create_normalized_message, generate_message_id
+from app.core.ivyea_home import ivyea_home
 
 logger = logging.getLogger("ivyea.agents.ivyea_driver")
 
@@ -123,7 +124,7 @@ def _fmt_duration(ms: int) -> str:
 
 
 def read_history(session_id: str) -> dict:
-    """把 ivyea 的会话存档（~/.ivyea/sessions/<id>.json）读成 agents 的消息形状。
+    """把 ivyea 的会话存档（$IVYEA_HOME/sessions/<id>.json）读成 agents 的消息形状。
 
     **时间戳取存档里的逐轮时刻表**（agent ≥ v1.16.0 的 `turn_times`），不是读盘那一刻
     的 now()：以前每条消息都盖 now()，于是打开一条三天前的会话，每句话都显示"刚刚"——
@@ -137,7 +138,7 @@ def read_history(session_id: str) -> dict:
     safe = "".join(c for c in str(session_id) if c.isalnum() or c in "_-")
     if not safe:
         return empty
-    path = os.path.join(os.path.expanduser("~/.ivyea/sessions"), f"{safe}.json")
+    path = ivyea_home() / "sessions" / f"{safe}.json"
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)

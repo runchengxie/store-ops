@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import logging
-import os
-
 from pathlib import Path
 from typing import Any, Dict
 
 import yaml  # PyYAML — available in the IvyeaOps venv
+
+from app.core.ivyea_home import ivyea_home
 
 logger = logging.getLogger("ivyea.services.hermes_config_sync")
 
@@ -18,8 +18,7 @@ _HERMES_ENV  = Path.home() / ".hermes" / ".env"
 
 def _agent_mcp_file() -> Path:
     """IvyeaAgent's MCP registry — honours IVYEA_HOME like the agent does."""
-    home = os.environ.get("IVYEA_HOME") or str(Path.home() / ".ivyea")
-    return Path(home) / "mcp.json"
+    return ivyea_home() / "mcp.json"
 
 # Map provider id → (env_var_name, default_base_url)
 _PROVIDER_ENV: Dict[str, tuple[str, str]] = {

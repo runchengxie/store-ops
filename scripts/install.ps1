@@ -250,7 +250,7 @@ try {
         }
     }
     $UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { [Environment]::GetFolderPath("UserProfile") }
-    $IvyeaHome = Join-Path $UserHome ".ivyea"
+    $IvyeaHome = if ($env:IVYEA_HOME) { $env:IVYEA_HOME } else { Join-Path $UserHome ".ivyea" }
     New-Item -ItemType Directory -Force -Path (Join-Path $IvyeaHome "knowledge") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $IvyeaHome "models") | Out-Null
     if (Test-Path $IvyeaBin) {
