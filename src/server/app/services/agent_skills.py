@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from app.core.ivyea_home import ivyea_home
 from app.core.skill_paths import SKILLS_ROOT
 
 logger = logging.getLogger("ivyea.services.agent_skills")
@@ -17,8 +18,7 @@ EXPOSED_DOMAINS: tuple[str, ...] = ("emag",)
 
 def _agent_settings_file() -> Path:
     """agent 的 settings.json —— 和它自己一样认 IVYEA_HOME。"""
-    home = os.environ.get("IVYEA_HOME") or str(Path.home() / ".ivyea")
-    return Path(home) / "settings.json"
+    return ivyea_home() / "settings.json"
 
 
 def exposed_roots() -> list[Path]:

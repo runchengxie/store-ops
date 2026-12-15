@@ -191,7 +191,7 @@ def _ivyea_install_shell(root: Path) -> str:
     ivyea = shlex.quote(_ivyea_bin(root) or str(Path(sys.executable).resolve().parent / "ivyea"))
     return (
         f"{py} -m pip install {target} && "
-        'mkdir -p "$HOME/.ivyea/knowledge" "$HOME/.ivyea/models" && '
+        'mkdir -p "${IVYEA_HOME:-$HOME/.ivyea}/knowledge" "${IVYEA_HOME:-$HOME/.ivyea}/models" && '
         f"({ivyea} self doctor || true) && "
         f"({ivyea} retrieval sync --json >/dev/null 2>&1 || true) && "
         f"({ivyea} self service-start --host 127.0.0.1 --port 8765 || true)"

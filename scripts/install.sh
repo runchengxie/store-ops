@@ -260,7 +260,7 @@ if [ ! -x "$IVYEA_AGENT_BIN" ]; then
   fi
 fi
 if [ -x "$IVYEA_AGENT_BIN" ]; then
-  mkdir -p "$HOME/.ivyea/knowledge" "$HOME/.ivyea/models"
+  mkdir -p "${IVYEA_HOME:-$HOME/.ivyea}/knowledge" "${IVYEA_HOME:-$HOME/.ivyea}/models"
   "$IVYEA_AGENT_BIN" self doctor || warn "IvyeaAgent doctor 有警告，可在 IvyeaOps 右下角 Agent 状态里查看。"
   "$IVYEA_AGENT_BIN" retrieval sync --json >/dev/null 2>&1 || true
   "$IVYEA_AGENT_BIN" self service-start --host 127.0.0.1 --port 8765 || \

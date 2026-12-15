@@ -31,6 +31,12 @@ The server and CLI must also run under the same user account when using `~`. Loc
 
 For localhost browser use, configure the actual origin, such as `http://127.0.0.1:8001`. A reverse proxy needs its own HTTPS origin. Development mode changes security behavior and is not a production shortcut.
 
+## IvyeaAgent data directory
+
+Set `IVYEA_HOME` to the same absolute directory before starting the installer, server and any separately managed IvyeaAgent. For example, in PowerShell use `$env:IVYEA_HOME = Join-Path $HOME 'data/ivyea'` in the launcher. The default is `~/.ivyea`. This setting controls settings, MCP configuration, session indexing and history. It does not move existing files or change executable discovery. Stop writers and copy existing data before switching. Verify the new location before removing the old one.
+
+Optional session monitoring uses its own `IVYEA_OPS_IVYEA_SESSIONS_DIR` setting.
+
 ## eMAG credentials and modes
 
 Optional price execution reads `IVYEA_OPS_EMAG_WRITES_ENABLED` (default `0`) and `IVYEA_OPS_EMAG_WRITE_STORE_ID` (default empty) at server startup. Both must permit the exact store. See [price API](emag-write-readiness.md). These settings do not grant existing local approvals or MCP tokens marketplace submission rights.

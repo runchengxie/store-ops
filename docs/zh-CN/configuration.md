@@ -35,6 +35,12 @@
 
 本机浏览器应配置实际 origin，例如 `http://127.0.0.1:8001`，反向代理使用相应 HTTPS origin。development 模式改变安全行为，不能作为生产捷径。
 
+## IvyeaAgent 数据目录
+
+安装程序、服务端和独立运行的 IvyeaAgent 启动前，都应将 `IVYEA_HOME` 设为同一个绝对路径。例如在 PowerShell 启动脚本中加入 `$env:IVYEA_HOME = Join-Path $HOME 'data/ivyea'`。默认目录为 `~/.ivyea`。此设置影响配置、MCP、会话索引和历史记录读取，不会自动搬迁文件或改变可执行文件的查找位置。迁移前先停止写入并复制数据，确认新目录可用后再移除旧目录。
+
+可选的会话监控单独使用 `IVYEA_OPS_IVYEA_SESSIONS_DIR`。
+
 ## eMAG 凭据与运行模式
 
 联网 CLI 读取 Windows Generic Credential `IvyeaOps/eMAG/RO`。浏览器保存网站密码与此不同。target 不是环境键或公开 API 字段，网页不读取密码。平台 API 权限和 IP 白名单仍须有效。

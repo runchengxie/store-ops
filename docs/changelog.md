@@ -1,5 +1,7 @@
 # 更新日志
 
+- Honor `IVYEA_HOME` when preparing Agent data directories, indexing sessions and reading history. See [configuration](configuration.md#ivyeaagent-data-directory).
+
 - Apply cross-platform system directory checks to Agent files and project creation. Update the default IvyeaAgent to v1.16.12. See the [upstream review](upstream-review-20261214.md) ([中文](zh-CN/upstream-review-20261214.md)). Existing installations require a separate update.
 
 - Select CI checks by changed paths, use two backend environments for ordinary changes, retain full weekly/manual/release validation and report a fail-closed `CI result`. Use English check titles and keep technical setup details under docs.
